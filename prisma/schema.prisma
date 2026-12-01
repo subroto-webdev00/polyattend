@@ -122,7 +122,6 @@ model User {
   teacherSessions      Session[]             @relation("TeacherSessions")
   substituteSessions   Session[]             @relation("SubstituteSessions")
   attendances          Attendance[]
-  ignoredMisses        IgnoredMiss[]
   adminInvites         AdminInvite[]
   addedPreApprovals    StudentPreApproval[]  @relation("AddedByUser")
   usedPreApprovals     StudentPreApproval[]  @relation("UsedByUser")
@@ -157,7 +156,6 @@ model Subject {
   userSubject   User[]        @relation("UserSubject")
   sessions      Session[]
   attendances   Attendance[]
-  ignoredMisses IgnoredMiss[]
 
   @@index([isActive, departmentId, shift, semester])
   @@index([teacherId])
@@ -340,24 +338,6 @@ model PendingRegistration {
   shadowStudent User?       @relation(fields: [shadowStudentId], references: [id])
 
   @@map("pending_registrations")
-}
-
-model IgnoredMiss {
-  id          String   @id @default(uuid())
-  subjectId   String   @map("subject_id")
-  date        DateTime
-  ignoredById String   @map("ignored_by")
-  reason      String?
-
-  createdAt DateTime @default(now()) @map("created_at")
-  updatedAt DateTime @updatedAt @map("updated_at")
-
-  subject   Subject @relation(fields: [subjectId], references: [id])
-  ignoredBy User    @relation(fields: [ignoredById], references: [id])
-
-  @@unique([subjectId, date])
-  @@index([date])
-  @@map("ignored_misses")
 }
 
 enum NoticeAudience {

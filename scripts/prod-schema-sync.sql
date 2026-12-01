@@ -176,17 +176,6 @@ BEGIN
     RAISE NOTICE 'added pending_registrations_shadow_student_id_fkey';
   END IF;
 
-  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'ignored_misses_subject_id_fkey') THEN
-    ALTER TABLE "ignored_misses" ADD CONSTRAINT "ignored_misses_subject_id_fkey"
-      FOREIGN KEY ("subject_id") REFERENCES "subjects"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
-    RAISE NOTICE 'added ignored_misses_subject_id_fkey';
-  END IF;
-
-  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'ignored_misses_ignored_by_fkey') THEN
-    ALTER TABLE "ignored_misses" ADD CONSTRAINT "ignored_misses_ignored_by_fkey"
-      FOREIGN KEY ("ignored_by") REFERENCES "users"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
-    RAISE NOTICE 'added ignored_misses_ignored_by_fkey';
-  END IF;
 END $$;
 
 COMMIT;

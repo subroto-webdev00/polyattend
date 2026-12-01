@@ -146,7 +146,6 @@ export async function DELETE(request, { params }) {
 
       // These relations have required foreign keys to User. Permanent delete
       // intentionally removes their history along with the account.
-      await tx.ignoredMiss.deleteMany({ where: { ignoredById: target.id } });
       await tx.adminInvite.deleteMany({ where: { invitedById: target.id } });
       await tx.studentPreApproval.deleteMany({ where: { addedById: target.id } });
       await tx.studentPreApproval.updateMany({

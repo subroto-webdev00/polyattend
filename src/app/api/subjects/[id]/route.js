@@ -43,8 +43,8 @@ export async function DELETE(request, { params }) {
     const { error } = await loadScopedSubject(id, auth);
     if (error) return error;
     // Soft delete: the Subject disappears from every list (GET defaults to
-    // `isActive: true`), but Sessions, Attendances and IgnoredMiss rows all
-    // hold a required FK to it — so the attendance history stays intact.
+    // `isActive: true`), but Sessions and Attendances hold a required FK to
+    // it — so the attendance history stays intact.
     await prisma.subject.update({ where: { id }, data: { isActive: false } });
     return NextResponse.json({ success: true, message: 'Subject deleted. Existing attendance history is kept.' });
   } catch (error) { return errorResponse(error, 400); }
