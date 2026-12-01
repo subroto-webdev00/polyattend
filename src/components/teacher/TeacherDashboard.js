@@ -1,10 +1,9 @@
 'use client';
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect } from 'react';
 import api from '@/utils/api';
 import Icon from '@/components/common/Icon';
 import { useAuth } from '@/context/AuthContext';
 import { formatDepartment, formatShift, formatSubject } from '@/lib/display';
-import toast from 'react-hot-toast';
 import { useRouter } from 'next/navigation';
 import {
   DashboardPage, DashboardLoading, DashboardHeader,
@@ -14,26 +13,12 @@ import {
 } from '@/components/common/DashboardKit';
 import NoticeBoard from '@/components/common/NoticeBoard';
 
-function todayISO() {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-}
-
-function formatDateNice(dateStr) {
-  const d = new Date(`${dateStr}T00:00:00`);
-  return d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
-}
-
 function greeting() {
   const h = new Date().getHours();
   if (h < 12) return 'Good Morning';
   if (h < 17) return 'Good Afternoon';
   return 'Good Evening';
 }
-
-// Today's own class only counts as missed once it's past this hour — it could
-// still happen later today. Same cutoff used everywhere else in the app.
-const TODAY_CUTOFF_HOUR = 19;
 
 export default function TeacherDashboard() {
   const { user } = useAuth();
@@ -42,13 +27,6 @@ export default function TeacherDashboard() {
   const [subjects, setSubjects] = useState([]);
   const [loading, setLoading] = useState(true);
   const [now, setNow] = useState(new Date());
-
-  // This Teacher's own missed classes over the last 7 days, so they can
-  // retake a class they missed with the Attendance saved under the day it was
-  // actually missed — not today.
-  const [missedEntries, setMissedEntries] = useState([]);
-  const [missedLoading, setMissedLoading] = useState(true);
-  const [coveringKey, setCoveringKey] = useState(null);
 
   useEffect(() => {
     Promise.all([
@@ -60,40 +38,11 @@ export default function TeacherDashboard() {
     }).catch(console.error).finally(() => setLoading(false));
   }, []);
 
+  // Keeps the header clock ticking; nothing else depends on it.
   useEffect(() => {
     const t = setInterval(() => setNow(new Date()), 60000);
     return () => clearInterval(t);
   }, []);
-
-  const includeToday = now.getHours() >= TODAY_CUTOFF_HOUR;
-
-  const loadMissed = useCallback(() => {
-    setMissedLoading(true);
-    api.get('/reports/missed-sessions', { params: { asOfDate: todayISO(), includeToday } })
-      .then(r => setMissedEntries(r.data.missed || []))
-      .catch(() => {})
-      .finally(() => setMissedLoading(false));
-  }, [includeToday]);
-
-  useEffect(() => { loadMissed(); }, [loadMissed]);
-
-  const retakeMissedClass = async (entry) => {
-    const key = `${entry.subjectId}_${entry.date}`;
-    setCoveringKey(key);
-    try {
-      await api.post('/sessions', {
-        subjectId: entry.subjectId,
-        semester: entry.semester,
-        section: entry.section,
-        date: entry.date,
-      });
-      toast.success(`Starting attendance for ${formatDateNice(entry.date)}`);
-      router.push('/teacher/attendance');
-    } catch (err) {
-      toast.error(err.response?.data?.message || 'Problem starting Session');
-      setCoveringKey(null);
-    }
-  };
 
   if (loading) return <DashboardLoading />;
 
@@ -167,37 +116,6 @@ export default function TeacherDashboard() {
           />
         ))}
       </StatGrid>
-
-      {!missedLoading && missedEntries.length > 0 && (
-        <Panel title="Missed Classes" icon="clock" iconAccent="amber" subtitle="Last 7 days">
-          <div className="divide-y divide-slate-100">
-            {missedEntries.map((entry) => {
-              const key = `${entry.subjectId}_${entry.date}`;
-              return (
-                <div key={key} className="flex items-center gap-3 py-3">
-                  <span className="w-9 h-9 rounded-full bg-amber-50 text-amber-600 grid place-items-center shrink-0">
-                    <Icon name="alert" size={16} />
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <div className="text-[13.5px] font-bold text-slate-800 truncate">
-                      {entry.subjectName} — Group {entry.section}
-                    </div>
-                    <div className="text-[11.5px] text-slate-500">{formatDateNice(entry.date)}</div>
-                  </div>
-                  <button
-                    onClick={() => retakeMissedClass(entry)}
-                    disabled={coveringKey === key}
-                    className="shrink-0 inline-flex items-center gap-1.5 rounded-lg bg-white hover:bg-amber-50 border border-amber-300 disabled:opacity-50 text-amber-700 text-[12px] font-bold px-3 py-2 transition-colors"
-                  >
-                    {coveringKey === key ? <div className="spinner spinner-sm" /> : <Icon name="play" size={12} />}
-                    Retake This Class
-                  </button>
-                </div>
-              );
-            })}
-          </div>
-        </Panel>
-      )}
 
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-5">
         <Panel

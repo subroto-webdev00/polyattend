@@ -8,7 +8,6 @@ const navItems = [
   { label: 'Subject', icon: 'book', path: '/teacher/subjects' },
   { label: 'Students', icon: 'users', path: '/teacher/students' },
   { label: 'Take Attendance', icon: 'clipboard', path: '/teacher/attendance' },
-  { label: 'Covered Miss Class', icon: 'play', path: '/teacher/covered-miss-class' },
   { label: 'Session History', icon: 'history', path: '/teacher/sessions' },
   { label: 'Reports', icon: 'chart', path: '/teacher/export' },
   { label: 'Search Profile', icon: 'phone', path: '/teacher/search-mobile' },
