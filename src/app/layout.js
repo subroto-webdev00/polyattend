@@ -1,6 +1,7 @@
 import './globals.css';
 import { AuthProvider } from '@/context/AuthContext';
 import ToasterClient from '@/components/common/ToasterClient';
+import { Analytics } from '@vercel/analytics/next';
 
 export const metadata = {
   applicationName: 'PolyAttend',
@@ -199,6 +200,7 @@ export default function RootLayout({ children }) {
         <AuthProvider>
           {children}
           <ToasterClient />
+          <Analytics />
         </AuthProvider>
       </body>
     </html>
