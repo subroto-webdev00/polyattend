@@ -1,5 +1,0 @@
-{
-  "$schema": "https://openapi.vercel.sh/vercel.json",
-  "//": "Vercel-only build: schema changes must reach production DB, not just the code. CI and local `npm run build` are unaffected (they use package.json#build).",
-  "buildCommand": "if [ -n \"$DATABASE_URL\" ]; then prisma db push --accept-data-loss || echo 'prisma db push failed; continuing build'; fi; prisma generate && next build"
-}
