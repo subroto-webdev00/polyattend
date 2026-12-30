@@ -12,6 +12,18 @@
   box-sizing: border-box;
 }
 
+/* Remove the mobile double-tap delay/zoom on interactive controls. Without
+   this, a tap can be treated as a hover and the real click waits for a
+   second tap. */
+button,
+a,
+[role="button"],
+input[type="submit"],
+input[type="button"] {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
 :root {
   /* Brand — blue, as on the reference dashboards */
   --primary: #2563eb;
@@ -124,7 +136,6 @@ body::after {
     radial-gradient(ellipse 900px 620px at 12% 4%, rgba(59, 130, 246, 0.07) 0%, transparent 60%),
     radial-gradient(ellipse 820px 560px at 88% 14%, rgba(99, 102, 241, 0.06) 0%, transparent 60%),
     radial-gradient(ellipse 1100px 700px at 50% 108%, rgba(37, 99, 235, 0.05) 0%, transparent 62%);
-  animation: canvasGlowPulse 12s ease-in-out infinite;
 }
 
 @keyframes canvasGlowPulse {
@@ -249,7 +260,6 @@ body::after {
     #a78bfa 220deg,
     var(--primary-dark) 290deg,
     var(--primary) 360deg);
-  animation: sidebarFrameSpin 7s linear infinite;
   z-index: 0;
 }
 
