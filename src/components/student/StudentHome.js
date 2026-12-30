@@ -119,7 +119,7 @@ export default function StudentHome() {
       </StatGrid>
 
       {lowAtt.length > 0 && (
-        <div className="flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3">
+        <div className="flex items-start gap-2.5 rounded-none border border-amber-200 bg-amber-50 px-4 py-3">
           <Icon name="alert" size={17} className="text-amber-600 shrink-0 mt-0.5" />
           <p className="text-[12.5px] text-amber-800 leading-relaxed">
             <strong>{lowAtt.length} subject(s)</strong> have attendance below {threshold}% — you cannot sit

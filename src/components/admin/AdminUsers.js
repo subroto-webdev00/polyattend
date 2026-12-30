@@ -55,7 +55,7 @@ function UserCard({ user, onToggle, onDelete, isSelf }) {
         borderRight: `1px solid ${hov ? meta.color + '55' : 'var(--border)'}`,
         borderBottom: `1px solid ${hov ? meta.color + '55' : 'var(--border)'}`,
         borderLeft: `3px solid ${meta.color}`,
-        borderRadius: 14,
+        borderRadius: 0,
         padding: '14px 16px',
         display: 'flex',
         flexDirection: 'column',

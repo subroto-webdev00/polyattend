@@ -38,7 +38,7 @@ export default function NoticeBoard({ bare = false }) {
           tabIndex={0}
           onClick={() => setActive(n)}
           onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && setActive(n)}
-          className="bg-white p-3 rounded-lg border border-slate-200 flex gap-3 cursor-pointer hover:border-blue-300 hover:shadow-sm transition"
+          className="bg-white p-3 rounded-none border border-slate-200 flex gap-3 cursor-pointer hover:border-blue-300 hover:shadow-sm transition"
         >
           {n.imageUrl && (
             <img src={n.imageUrl} alt="" className="w-14 h-14 object-cover rounded-md border border-slate-200 shrink-0" />
@@ -65,7 +65,7 @@ export default function NoticeBoard({ bare = false }) {
   if (bare) return <>{list}{modal}</>;
 
   return (
-    <div className="bg-slate-50 rounded-xl border border-slate-200 p-4 mb-4">
+    <div className="bg-slate-50 rounded-none border border-slate-200 p-4 mb-4">
       <div className="flex items-center justify-between mb-3">
         <h3 className="text-xs font-bold text-slate-700 uppercase tracking-wider">Important Notices</h3>
         <Link href={noticesPath(user?.role)} className="text-xs font-semibold text-blue-600 hover:underline">View all</Link>

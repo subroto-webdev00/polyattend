@@ -26,7 +26,7 @@ export const ACCENTS = {
 // `overflow-hidden` is baked in here rather than added per-component: the stat
 // cards and subject cards both place a decorative watermark, and anything that
 // escapes a rounded corner looks like a rendering bug.
-const CARD = 'bg-white rounded-2xl border border-slate-200/90 shadow-[0_1px_2px_rgba(15,23,42,0.04)] overflow-hidden';
+const CARD = 'bg-white rounded-none border border-slate-200/90 shadow-[0_1px_2px_rgba(15,23,42,0.04)] overflow-hidden';
 
 // ── Page shell ────────────────────────────────────────────────────────────
 export function DashboardLoading() {
@@ -121,7 +121,7 @@ export function DateTimeBlock({ now }) {
   const time = now.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
   return (
     <div className="shrink-0">
-      <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 lg:text-right">
+      <div className="rounded-none border border-slate-200 bg-slate-50 px-4 py-3 lg:text-right">
         <div className="flex items-center gap-2 justify-start lg:justify-end">
           <Icon name="calendar" size={15} className="text-slate-400 shrink-0" />
           <span className="text-[13px] text-slate-500 font-medium">{date}</span>
@@ -669,7 +669,7 @@ export function QuickActions({ actions = [] }) {
               key={a.label}
               type="button"
               onClick={a.onClick}
-              className="flex items-center gap-2.5 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-left hover:border-blue-300 hover:bg-blue-50/40 transition-colors group"
+              className="flex items-center gap-2.5 rounded-none border border-slate-200 bg-white px-3 py-2.5 text-left hover:border-blue-300 hover:bg-blue-50/40 transition-colors group"
             >
               <span className={`w-8 h-8 rounded-lg ${acc.bg} ${acc.text} grid place-items-center shrink-0`}>
                 <Icon name={a.icon} size={15} />
@@ -758,7 +758,7 @@ export function RollLookup({ api }) {
       </form>
       {error && <div className="mt-3 text-[12px] text-rose-600 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2">{error}</div>}
       {result && (
-        <div className="mt-3 flex items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3">
+        <div className="mt-3 flex items-center gap-3 rounded-none border border-slate-200 bg-slate-50 px-4 py-3">
           <div className="w-9 h-9 rounded-full bg-blue-600 text-white grid place-items-center text-[12px] font-bold shrink-0">
             {(result.name || '?').charAt(0).toUpperCase()}
           </div>

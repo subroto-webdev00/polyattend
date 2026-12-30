@@ -127,7 +127,7 @@ export default function NoticesPage() {
         )}
 
         {isAdmin && open && (
-          <form onSubmit={submit} className="mb-5 bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3">
+          <form onSubmit={submit} className="mb-5 bg-slate-50 border border-slate-200 rounded-none p-4 space-y-3">
             <h3 className="font-bold text-slate-800 text-sm">{form.id ? 'Edit notice' : 'New notice'}</h3>
 
             <div>
@@ -210,11 +210,11 @@ export default function NoticesPage() {
         )}
 
         {notices.length === 0 ? (
-          <div className="bg-slate-50 rounded-xl p-10 text-center text-slate-400 text-sm">No notices.</div>
+          <div className="bg-slate-50 rounded-none p-10 text-center text-slate-400 text-sm">No notices.</div>
         ) : (
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             {notices.map(n => (
-              <article key={n.id} className="bg-white border border-slate-200 rounded-xl overflow-hidden flex flex-col">
+              <article key={n.id} className="bg-white border border-slate-200 rounded-none overflow-hidden flex flex-col">
                 {n.imageUrl && (
                   <button type="button" onClick={() => setViewer({ src: n.imageUrl, alt: n.title })} className="block w-full relative" title="View image larger">
                     <img src={n.imageUrl} alt="" className="w-full max-h-64 object-cover cursor-zoom-in" />

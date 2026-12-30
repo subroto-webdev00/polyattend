@@ -49,8 +49,8 @@
 
   /* Shape */
   --radius: 10px;
-  --radius-lg: 14px;
-  --radius-xl: 20px;
+  --radius-lg: 0;
+  --radius-xl: 0;
 
   /* Shadows — soft and low-contrast, which is what lifts a white card off a
      pale page. The dark-theme values were near-black and read as smudges. */

@@ -29,7 +29,7 @@ export default function NoticeModal({ notice, onClose }) {
         style={{ position: 'fixed', inset: 0, zIndex: 9000, background: 'rgba(15,23,42,0.55)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}
         onClick={(e) => e.target === e.currentTarget && onClose?.()}
       >
-        <div className="bg-white rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden flex flex-col" style={{ maxHeight: '90vh' }}>
+        <div className="bg-white rounded-none shadow-2xl w-full max-w-lg overflow-hidden flex flex-col" style={{ maxHeight: '90vh' }}>
           <div className="flex items-start justify-between gap-3 px-5 pt-4 pb-2">
             <div className="min-w-0">
               <h3 className="font-bold text-slate-900 text-base break-words">{notice.title}</h3>

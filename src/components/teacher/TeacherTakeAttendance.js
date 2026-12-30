@@ -246,11 +246,11 @@ export default function TeacherTakeAttendance() {
         <h3 className="text-xl font-bold text-slate-900 mb-1.5">Attendance Complete!</h3>
         <p className="text-slate-500 mb-6">{selectedSubject?.name} — Group {selectedSubject?.section}</p>
         <div className="grid grid-cols-2 gap-3 mb-7">
-          <div className="rounded-2xl bg-brand-50 border border-brand-100 py-4">
+          <div className="rounded-none bg-brand-50 border border-brand-100 py-4">
             <div className="text-2xl font-extrabold text-brand-700">{presentCount}</div>
             <div className="text-xs font-medium text-brand-600 mt-0.5">Present</div>
           </div>
-          <div className="rounded-2xl bg-red-50 border border-red-100 py-4">
+          <div className="rounded-none bg-red-50 border border-red-100 py-4">
             <div className="text-2xl font-extrabold text-red-600">{absentCount}</div>
             <div className="text-xs font-medium text-red-500 mt-0.5">Absent</div>
           </div>
@@ -455,7 +455,7 @@ export default function TeacherTakeAttendance() {
       </div>
 
       {subjects.length === 0 ? (
-        <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center">
+        <div className="rounded-none border border-slate-200 bg-white p-10 text-center">
           <div className="w-12 h-12 rounded-xl bg-brand-50 text-brand-600 flex items-center justify-center mx-auto mb-3">
             <Icon name="book" size={22} />
           </div>
@@ -468,7 +468,7 @@ export default function TeacherTakeAttendance() {
               key={s._id}
               disabled={saving}
               onClick={() => startSession(s)}
-              className="text-left rounded-2xl border border-slate-200 bg-white p-4 hover:border-brand-300 hover:shadow-card transition-all disabled:opacity-60"
+              className="text-left rounded-none border border-slate-200 bg-white p-4 hover:border-brand-300 hover:shadow-card transition-all disabled:opacity-60"
             >
               <div className="text-xs font-mono font-semibold text-brand-600 mb-1">{s.code}</div>
               <div className="font-semibold text-slate-900 mb-1">{s.name}</div>
