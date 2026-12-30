@@ -214,7 +214,7 @@ body::after {
 .sidebar-logo:focus-visible {
   outline: 2px solid var(--primary);
   outline-offset: -3px;
-  border-radius: 14.5px;
+  border-radius: 0;
 }
 
 /* ── Animated glowing gradient frame around the logo ──────────────
@@ -231,7 +231,7 @@ body::after {
 .sidebar-logo-frame {
   position: relative;
   margin: 14px 14px 4px;
-  border-radius: 16px;
+  border-radius: 0;
   padding: 1.5px;
   overflow: hidden;
   isolation: isolate;
@@ -261,7 +261,7 @@ body::after {
   position: relative;
   z-index: 1;
   background: #ffffff;
-  border-radius: 14.5px;
+  border-radius: 0;
   border-bottom: none;
   padding: 16px 16px;
 }
@@ -328,7 +328,7 @@ body::after {
   gap: 10px;
   padding: 10px 12px;
   border: none;
-  border-radius: 10px;
+  border-radius: 0;
   background: transparent;
   color: var(--txt2);
   font-size: 13.5px;
@@ -387,7 +387,7 @@ body::after {
 .sidebar-footer-frame {
   position: relative;
   margin: 4px 14px 14px;
-  border-radius: 16px;
+  border-radius: 0;
   padding: 1.5px;
   overflow: hidden;
   isolation: isolate;
@@ -414,7 +414,7 @@ body::after {
   position: relative;
   z-index: 1;
   background: #ffffff;
-  border-radius: 14.5px;
+  border-radius: 0;
   border-top: none;
   padding: 12px 12px;
   display: flex;
@@ -462,7 +462,7 @@ body::after {
   color: var(--danger);
   cursor: pointer;
   padding: 7px;
-  border-radius: 8px;
+  border-radius: 0;
   display: flex;
   align-items: center;
   flex-shrink: 0;

@@ -149,7 +149,7 @@ export default function AppShell({ navItems, children }) {
               title="Logout"
               style={{
                 display: 'flex', alignItems: 'center', justifyContent: 'center',
-                width: 34, height: 34, borderRadius: 10,
+                width: 34, height: 34, borderRadius: 0,
                 background: 'rgba(239,68,68,0.12)',
                 border: '1.5px solid rgba(239,68,68,0.28)',
                 color: '#dc2626', cursor: 'pointer',
