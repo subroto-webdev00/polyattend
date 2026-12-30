@@ -313,6 +313,7 @@ export default function AdminUsers({
   const { user: currentUser } = useAuth();
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [roleFilter, setRoleFilter] = useState('all');
   const [search, setSearch] = useState('');
   // Multi-filter row next to the search bar. /api/users already accepts all
@@ -333,6 +334,7 @@ export default function AdminUsers({
   const activeFilterCount = [fDepartment, fShift, fSemester].filter(Boolean).length;
   const [countLoading, setCountLoading] = useState(true);
   const PAGE_SIZE = 50;
+  const LOAD_MORE_SIZE = 100;
 
   const groupedUsers = useMemo(() => {
     // The All Admins view is already a role-specific list. Keep all three
@@ -359,21 +361,31 @@ export default function AdminUsers({
     return groups;
   }, [users, roleFilter]);
 
-  const load = (pageToLoad = page) => {
+  const load = (pageToLoad = page, append = false) => {
     if (roleFilter === 'all') return; // summary view — no list needed
-    setLoading(true);
-    const params = { page: pageToLoad, limit: PAGE_SIZE };
-    if (roleFilter !== 'browse') params.role = roleFilter; // 'browse' = no role filter
+    const isBrowse = roleFilter === 'browse';
+    if (append) setLoadingMore(true);
+    else setLoading(true);
+    const params = { page: pageToLoad, limit: isBrowse ? LOAD_MORE_SIZE : PAGE_SIZE };
+    if (!isBrowse) params.role = roleFilter; // 'browse' = no role filter
     if (search) params.search = search;
     if (fDepartment) params.departmentId = fDepartment;
     if (fShift) params.shift = fShift;
     if (fSemester) params.semester = fSemester;
     api.get('/users', { params }).then(r => {
-      setUsers(r.data.users || []);
-      setTotal(r.data.total ?? (r.data.users || []).length);
+      const nextUsers = r.data.users || [];
+      setUsers(prev => {
+        if (!append) return nextUsers;
+        const seen = new Set(prev.map(u => u._id));
+        return [...prev, ...nextUsers.filter(u => !seen.has(u._id))];
+      });
+      setTotal(r.data.total ?? nextUsers.length);
       setTotalPages(r.data.totalPages || 1);
       setPage(r.data.page || pageToLoad);
-    }).finally(() => setLoading(false));
+    }).finally(() => {
+      if (append) setLoadingMore(false);
+      else setLoading(false);
+    });
   };
 
   useEffect(() => {
@@ -428,7 +440,7 @@ export default function AdminUsers({
     try {
       await api.put(`/users/${user._id}`, { isActive: !user.isActive });
       toast.success(user.isActive ? 'User deactivated' : 'User activated');
-      load();
+      load(1);
     } catch { toast.error('Something went wrong'); }
   };
 
@@ -448,7 +460,7 @@ export default function AdminUsers({
       await api.delete(`/users/${deleteTarget._id}`, { data: { confirmName: confirmText.trim() } });
       toast.success(`${deleteTarget.name} has been deleted`);
       setDeleteTarget(null);
-      load();
+      load(1);
     } catch (err) {
       toast.error(err.response?.data?.message || 'Delete failed');
     } finally {
@@ -798,8 +810,25 @@ export default function AdminUsers({
         </>
       )}
 
+      {/* ── Load More (Browse All Users) ── */}
+      {roleFilter === 'browse' && !loading && users.length > 0 && users.length < total && (
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, marginTop: 18 }}>
+          <button
+            className="btn-secondary btn-sm"
+            style={{ borderRadius: 10, padding: '9px 22px' }}
+            disabled={loadingMore}
+            onClick={() => load(page + 1, true)}
+          >
+            {loadingMore ? 'Loading...' : 'Load More'}
+          </button>
+          <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--txt3)' }}>
+            Showing {users.length} of {total} users
+          </span>
+        </div>
+      )}
+
       {/* ── Pagination ── */}
-      {roleFilter !== 'all' && !loading && users.length > 0 && totalPages > 1 && (
+      {roleFilter !== 'all' && roleFilter !== 'browse' && !loading && users.length > 0 && totalPages > 1 && (
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 14, marginTop: 18 }}>
           <button
             className="btn-secondary btn-sm"
