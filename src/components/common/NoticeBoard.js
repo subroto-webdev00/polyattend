@@ -26,7 +26,7 @@ export default function NoticeBoard({ bare = false }) {
 
   if (loading) return null;
   if (notices.length === 0) {
-    return bare ? <div className="text-sm text-slate-400 py-4 text-center">কোনো নোটিস নেই।</div> : null;
+    return bare ? <div className="text-sm text-slate-400 py-4 text-center">No notices.</div> : null;
   }
 
   const list = (
@@ -52,7 +52,7 @@ export default function NoticeBoard({ bare = false }) {
             </div>
             <p className="text-sm text-slate-600 leading-relaxed line-clamp-2 whitespace-pre-line">{n.content}</p>
             <div className="mt-1 text-[11px] text-slate-400">
-              {n.createdBy?.name || 'অজানা'} • {new Date(n.createdAt).toLocaleDateString('bn-BD', { day: 'numeric', month: 'short', year: 'numeric' })}
+              {n.createdBy?.name || 'Unknown'} • {new Date(n.createdAt).toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric' })}
             </div>
           </div>
         </div>
@@ -67,8 +67,8 @@ export default function NoticeBoard({ bare = false }) {
   return (
     <div className="bg-slate-50 rounded-xl border border-slate-200 p-4 mb-4">
       <div className="flex items-center justify-between mb-3">
-        <h3 className="text-xs font-bold text-slate-700 uppercase tracking-wider">গুরুত্বপূর্ণ নোটিস</h3>
-        <Link href={noticesPath(user?.role)} className="text-xs font-semibold text-blue-600 hover:underline">সব দেখুন</Link>
+        <h3 className="text-xs font-bold text-slate-700 uppercase tracking-wider">Important Notices</h3>
+        <Link href={noticesPath(user?.role)} className="text-xs font-semibold text-blue-600 hover:underline">View all</Link>
       </div>
       {list}
       {modal}

@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/db';
 import { requireAuth, errorResponse } from '@/lib/auth';
+import { cacheWrap, cacheDelPrefix, cacheKey } from '@/lib/cache';
 export const dynamic = 'force-dynamic';
 const subjInclude = {
   department: { select: { id: true, name: true, code: true } },
@@ -63,7 +64,11 @@ export async function GET(request) {
       where.shift = undefined;
       if (auth.user.shift) where.OR = [{ shift: auth.user.shift }, { shift: null }];
     }
-    const subjects = await prisma.subject.findMany({ where, include: subjInclude, orderBy: { name: 'asc' } });
+    const { value: subjects } = await cacheWrap(
+      cacheKey('subjects', JSON.stringify(where)),
+      20,
+      () => prisma.subject.findMany({ where, include: subjInclude, orderBy: { name: 'asc' } })
+    );
     return NextResponse.json({ success: true, subjects: subjects.map(normalizeSubject) });
   } catch (error) { return errorResponse(error); }
 }
@@ -151,6 +156,7 @@ export async function POST(request) {
     }
 
     const subject = await prisma.subject.create({ data, include: subjInclude });
+    await cacheDelPrefix(cacheKey('subjects'));
     return NextResponse.json({ success: true, subject: normalizeSubject(subject) }, { status: 201 });
   } catch (error) { return errorResponse(error, 400); }
 }

@@ -196,7 +196,7 @@ export default function AdminTeachers() {
     <div className="page">
       <div className="page-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 12 }}>
         <div>
-          <h2 className="page-title">Teacher</h2>
+          <h2 className="page-title">Teacher Management</h2>
           <p className="page-sub">Create a Teacher in any Department, then assign them the Subjects they teach</p>
         </div>
         <button className="btn-primary" style={{ width: 'auto', padding: '9px 18px' }} onClick={openCreate}>

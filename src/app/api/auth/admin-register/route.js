@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import prisma from '@/lib/db';
 import { hashPassword, errorResponse } from '@/lib/auth';
 import { isStrongPassword } from '@/lib/validatePassword';
-import { cacheDelPrefix } from '@/lib/cache';
+import { cacheDelPrefix, cacheKey } from '@/lib/cache';
 export const dynamic = 'force-dynamic';
 export async function POST(request) {
   try {
@@ -52,7 +52,7 @@ export async function POST(request) {
     // Redeeming an invite creates a real account, which moves the Teacher /
     // Department Admin counts on every dashboard and the department's student
     // roster cache.
-    await Promise.all([cacheDelPrefix('users'), cacheDelPrefix('deptadmin')]);
+    await Promise.all([cacheDelPrefix('users'), cacheDelPrefix('deptadmin'), cacheDelPrefix(cacheKey('subjects'))]);
     return NextResponse.json({ success: true, message: 'Registration successful! You can now log in.' }, { status: 201 });
   } catch (error) { return errorResponse(error); }
 }

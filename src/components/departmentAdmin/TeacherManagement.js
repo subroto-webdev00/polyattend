@@ -28,6 +28,10 @@ const getRecordId = record => record?.id || record?._id;
 // them.
 export default function TeacherManagement() {
   const { user } = useAuth();
+  const isAdmin = user?.role === 'admin';
+  const [departments, setDepartments] = useState([]);
+  const [selectedDept, setSelectedDept] = useState('');
+  const [shiftFilter, setShiftFilter] = useState('');
   const [teachers, setTeachers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -44,8 +48,9 @@ export default function TeacherManagement() {
   const [pickedSubject, setPickedSubject] = useState(null);
 
   const load = () => {
+    if (isAdmin && !selectedDept) { setTeachers([]); setLoading(false); return; }
     setLoading(true);
-    api.get('/departmentAdmin/teachers')
+    api.get('/departmentAdmin/teachers', isAdmin ? { params: { departmentId: selectedDept, ...(shiftFilter && { shift: shiftFilter }) } } : undefined)
       .then(r => {
         setTeachers(r.data.teachers || []);
         setNoDepartment(!!r.data.noDepartment);
@@ -53,7 +58,14 @@ export default function TeacherManagement() {
       .catch(err => toast.error(err.response?.data?.message || 'Could not load Teachers'))
       .finally(() => setLoading(false));
   };
-  useEffect(load, []);
+  useEffect(load, [isAdmin, selectedDept, shiftFilter]);
+
+  useEffect(() => {
+    if (!isAdmin) return;
+    api.get('/departments/public')
+      .then(r => setDepartments(r.data.departments || []))
+      .catch(() => setDepartments([]));
+  }, [isAdmin]);
 
   const setAssign = f => e => setAssignForm(p => ({ ...p, [f]: e.target.value }));
 
@@ -64,7 +76,7 @@ export default function TeacherManagement() {
     setPickedSubject(null);
     // Refresh the Department's Subjects on every open (not cached): a
     // Subject created in the Admin Panel since the last open must appear.
-    api.get('/subjects')
+    api.get('/subjects', isAdmin && selectedDept ? { params: { departmentId: selectedDept } } : undefined)
       .then(r => setDeptSubjects(r.data.subjects || []))
       .catch(() => {}); // non-fatal — the list simply stays empty
   };
@@ -136,11 +148,32 @@ export default function TeacherManagement() {
       <div className="page-header">
         <h2 className="page-title">Teacher Management</h2>
         <p className="page-sub">
-          Teachers in your Department, and the Subjects assigned to each of them
+          Teachers and the Subjects assigned to each of them
         </p>
       </div>
 
-      {noDepartment ? (
+      {isAdmin && (
+        <div className="filter-bar">
+          <select className="form-select" style={{ width: 'auto' }} value={selectedDept} onChange={e => setSelectedDept(e.target.value)}>
+            <option value="">— Select Department —</option>
+            {departments.map(d => <option key={d.id || d._id} value={d.id || d._id}>{d.name} ({d.code})</option>)}
+          </select>
+          <select className="form-select" style={{ width: 'auto' }} value={shiftFilter} onChange={e => setShiftFilter(e.target.value)}>
+            <option value="">All Shifts</option>
+            <option value="first">Morning</option>
+            <option value="second">Day</option>
+          </select>
+        </div>
+      )}
+
+      {isAdmin && !selectedDept ? (
+        <div className="card">
+          <div className="empty">
+            <div className="empty-icon"><Icon name="department" size={24} /></div>
+            <p>Select a Department to see its Teachers</p>
+          </div>
+        </div>
+      ) : noDepartment ? (
         <div className="card">
           <div className="empty">
             <div className="empty-icon"><Icon name="department" size={24} /></div>
@@ -170,8 +203,8 @@ export default function TeacherManagement() {
             <div className="card">
               <div className="empty">
                 <div className="empty-icon"><Icon name="school" size={24} /></div>
-                <p>{search ? 'No Teacher matches your search' : 'No Teachers in your Department yet'}</p>
-                {!search && (
+                <p>{search ? 'No Teacher matches your search' : 'No Teachers yet'}</p>
+                {!search && !isAdmin && (
                   <p style={{ fontSize: 12, color: 'var(--txt3)' }}>
                     Teachers are created by an Admin. Once one joins your Department they appear here.
                   </p>
@@ -228,7 +261,7 @@ export default function TeacherManagement() {
 
           {deptSubjects.length === 0 ? (
             <div style={{ fontSize: 12, color: 'var(--txt3)', padding: '6px 2px' }}>
-              No Subjects in your Department yet — an Admin creates them in the Admin Panel.
+              No Subjects in this Department yet.
             </div>
           ) : (
             <div style={{

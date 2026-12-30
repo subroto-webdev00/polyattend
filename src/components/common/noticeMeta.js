@@ -1,10 +1,10 @@
 // Shared notice constants (kept out of the components to avoid circular imports).
 export const AUDIENCE_LABEL = {
-  ALL: 'সব',
-  ADMIN: 'অ্যাডমিন',
-  DEPARTMENT_ADMIN: 'ডিপ-অ্যাডমিন',
-  TEACHER: 'শিক্ষক',
-  STUDENT: 'শিক্ষার্থী',
+  ALL: 'All',
+  ADMIN: 'Admin',
+  DEPARTMENT_ADMIN: 'Department Admin',
+  TEACHER: 'Teacher',
+  STUDENT: 'Student',
 };
 
 export const AUDIENCE_STYLE = {

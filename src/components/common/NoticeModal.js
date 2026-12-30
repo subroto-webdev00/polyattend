@@ -38,7 +38,7 @@ export default function NoticeModal({ notice, onClose }) {
                   {AUDIENCE_LABEL[notice.audience] || notice.audience}
                 </span>
                 <span className="text-[11px] text-slate-400">
-                  {notice.createdBy?.name || 'অজানা'} • {new Date(notice.createdAt).toLocaleDateString('bn-BD', { day: 'numeric', month: 'long', year: 'numeric' })}
+                  {notice.createdBy?.name || 'Unknown'} • {new Date(notice.createdAt).toLocaleDateString('en-US', { day: 'numeric', month: 'long', year: 'numeric' })}
                 </span>
               </div>
             </div>
@@ -47,7 +47,7 @@ export default function NoticeModal({ notice, onClose }) {
 
           <div className="px-5 pb-5 pt-2 overflow-y-auto">
             {notice.imageUrl && (
-              <button type="button" onClick={() => setViewing(true)} className="block w-full mb-3 relative group" title="ছবি বড় করে দেখুন">
+              <button type="button" onClick={() => setViewing(true)} className="block w-full mb-3 relative group" title="View image larger">
                 <img src={notice.imageUrl} alt="" className="w-full max-h-72 object-cover rounded-xl border border-slate-200" />
                 <span className="absolute bottom-2 right-2 text-[11px] font-semibold bg-slate-900/70 text-white px-2 py-1 rounded-md">
                   🔍 Zoom / Download

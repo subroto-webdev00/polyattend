@@ -5,6 +5,7 @@ import Icon from '@/components/common/Icon';
 import toast from 'react-hot-toast';
 import Modal from '@/components/common/Modal';
 import ConfirmDeleteModal from '@/components/common/ConfirmDeleteModal';
+import { useAuth } from '@/context/AuthContext';
 
 // Every Semester a diploma programme runs. A Department Admin is department-wide
 // and manages all of them, so this is the full list rather than whatever the
@@ -35,6 +36,12 @@ const GROUP_ACCENT = {
 };
 
 export default function DepartmentAdminStudents() {
+  const { user } = useAuth();
+  const isAdmin = user?.role === 'admin';
+  const [departments, setDepartments] = useState([]);
+  const [selectedDept, setSelectedDept] = useState('');
+  const [selectedShift, setSelectedShift] = useState('');
+  const ready = !isAdmin || Boolean(selectedDept && selectedShift);
   // Student Validation is kept SEPARATE per Semester — never a merged list.
   // A Department Admin is department-wide, so all eight Semesters are offered
   // and the tabs pick which one they're viewing/adding to. This used to be
@@ -66,13 +73,22 @@ export default function DepartmentAdminStudents() {
   const [deleteTarget, setDeleteTarget] = useState(null); // a `used` entry, needs typed-name confirm
 
   const load = () => {
+    if (!ready) { setEntries([]); setLoading(false); return; }
     if (selectedSemester == null) return;
     setLoading(true);
-    api.get('/departmentAdmin/students', { params: { semester: selectedSemester } })
+    api.get('/departmentAdmin/students', { params: { semester: selectedSemester, ...(isAdmin && { departmentId: selectedDept, shift: selectedShift }) } })
       .then(r => setEntries(r.data.entries || []))
       .finally(() => setLoading(false));
   };
-  useEffect(load, [selectedSemester]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(load, [selectedSemester, isAdmin, selectedDept, selectedShift, ready]);
+
+  useEffect(() => {
+    if (!isAdmin) return;
+    api.get('/departments/public')
+      .then(r => setDepartments(r.data.departments || []))
+      .catch(() => setDepartments([]));
+  }, [isAdmin]);
 
   const set = f => e => setForm(p => ({ ...p, [f]: e.target.value }));
 
@@ -80,16 +96,18 @@ export default function DepartmentAdminStudents() {
   // at Group B should not make you re-pick B from a form that also asks for
   // everything you already know.
   const openCreate = () => {
+    if (!ready) return toast.error('Select a Department and Shift');
     const preset = groupFilter === 'all' ? '' : groupFilter;
     setForm({ name: '', roll: '', email: '', section: preset });
     setShowModal(true);
   };
 
   const handleSubmit = async () => {
+    if (!ready) return toast.error('Select a Department and Shift');
     if (!form.name || !form.roll || !form.email || !form.section) return toast.error('Enter Name, Roll, Email and Group');
     setSaving(true);
     try {
-      await api.post('/departmentAdmin/students', { ...form, semester: selectedSemester }, { params: { semester: selectedSemester } });
+      await api.post('/departmentAdmin/students', { ...form, semester: selectedSemester, ...(isAdmin && { departmentId: selectedDept, shift: selectedShift }) }, { params: { semester: selectedSemester } });
       toast.success('Student pre-approved — code sent to their email');
       setShowModal(false);
       load();
@@ -103,12 +121,17 @@ export default function DepartmentAdminStudents() {
   const handleFileUpload = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    if (!ready) { toast.error('Select a Department and Shift'); if (fileInputRef.current) fileInputRef.current.value = ''; return; }
     setUploading(true);
     setUploadResult(null);
     try {
       const formData = new FormData();
       formData.append('file', file);
       formData.append('semester', String(selectedSemester));
+      if (isAdmin) {
+        formData.append('departmentId', selectedDept);
+        formData.append('shift', selectedShift);
+      }
       // IMPORTANT: don't set Content-Type manually here — axios/the browser
       // needs to generate the multipart boundary itself.
       const res = await api.post('/departmentAdmin/students', formData, { params: { semester: selectedSemester } });
@@ -217,15 +240,29 @@ export default function DepartmentAdminStudents() {
           <p className="page-sub">Pre-approve Roll + Email in advance — registration is allowed only once with the same Roll/Email</p>
         </div>
         <div style={{ display: 'flex', gap: 8 }}>
-          <button className="btn-secondary btn-anim" style={{ width: 'auto', padding: '9px 18px' }} onClick={() => fileInputRef.current?.click()} disabled={uploading}>
+          <button className="btn-secondary btn-anim" style={{ width: 'auto', padding: '9px 18px' }} onClick={() => fileInputRef.current?.click()} disabled={uploading || !ready}>
             {uploading ? <><div className="spinner spinner-sm" /> Uploading...</> : <><Icon name="excel" size={16} /> Excel Upload</>}
           </button>
           <input ref={fileInputRef} type="file" accept=".xlsx,.xls,.csv" style={{ display: 'none' }} onChange={handleFileUpload} />
-          <button className="btn-primary btn-anim" style={{ width: 'auto', padding: '9px 18px' }} onClick={openCreate}>
+          <button className="btn-primary btn-anim" style={{ width: 'auto', padding: '9px 18px' }} onClick={openCreate} disabled={!ready}>
             <Icon name="plus" size={16} /> Add One
           </button>
         </div>
       </div>
+
+      {isAdmin && (
+        <div className="filter-bar">
+          <select className="form-select" style={{ width: 'auto' }} value={selectedDept} onChange={e => setSelectedDept(e.target.value)}>
+            <option value="">— Select Department —</option>
+            {departments.map(d => <option key={d.id || d._id} value={d.id || d._id}>{d.name} ({d.code})</option>)}
+          </select>
+          <select className="form-select" style={{ width: 'auto' }} value={selectedShift} onChange={e => setSelectedShift(e.target.value)}>
+            <option value="">— Select Shift —</option>
+            <option value="first">Morning</option>
+            <option value="second">Day</option>
+          </select>
+        </div>
+      )}
 
       <div style={{ fontSize: 12, color: 'var(--txt3)', marginBottom: 16, background: 'var(--bg3)', padding: '10px 14px', borderRadius: 10 }}>
         📄 The Excel/CSV file must have <strong>Name</strong>, <strong>Roll</strong>, <strong>Email</strong> and <strong>Group</strong> — these four columns (as headers in the first row, Group as A/B/C/D). Each Student's email will get a separate 12-digit code.
@@ -363,7 +400,7 @@ export default function DepartmentAdminStudents() {
         <div className="card fade-in">
           <div className="empty">
             <div className="empty-icon"><Icon name="clipboard" size={24} /></div>
-            <p>No data yet</p>
+            <p>{isAdmin && !ready ? 'Select a Department and Shift' : 'No data yet'}</p>
             <p style={{ fontSize: 12, color: 'var(--txt3)', marginTop: 4 }}>
               {entries.length === 0
                 ? `No students pre-approved for Semester ${selectedSemester} yet.`

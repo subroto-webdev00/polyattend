@@ -37,7 +37,7 @@ export default function NoticesPage() {
       setNotices(res.data.notices || []);
       if (res.data.max) setMax(res.data.max);
     } catch (err) {
-      setError(err.response?.data?.message || 'নোটিস লোড করা যায়নি।');
+      setError(err.response?.data?.message || 'Failed to load notices.');
     } finally {
       setLoading(false);
     }
@@ -64,7 +64,7 @@ export default function NoticesPage() {
 
   const submit = async (e) => {
     e.preventDefault();
-    if (!form.title.trim() || !form.content.trim()) { setFormError('শিরোনাম এবং বিষয়বস্তু দিন।'); return; }
+    if (!form.title.trim() || !form.content.trim()) { setFormError('Please enter a title and content.'); return; }
     const fd = new FormData();
     fd.append('title', form.title.trim());
     fd.append('content', form.content.trim());
@@ -78,21 +78,21 @@ export default function NoticesPage() {
     try {
       const res = form.id ? await api.put('/notices', fd) : await api.post('/notices', fd);
       if (res.data.success) { close(); await load(); }
-      else setFormError(res.data.message || 'সংরক্ষণ করা যায়নি।');
+      else setFormError(res.data.message || 'Could not save.');
     } catch (err) {
-      setFormError(err.response?.data?.message || 'সার্ভার এরর।');
+      setFormError(err.response?.data?.message || 'Server error.');
     } finally {
       setSaving(false);
     }
   };
 
   const remove = async (n) => {
-    if (!window.confirm(`"${n.title}" নোটিসটি ডিলিট করবেন?`)) return;
+    if (!window.confirm(`Delete notice "${n.title}"?`)) return;
     try {
       await api.delete(`/notices?id=${n.id}`);
       setNotices(list => list.filter(x => x.id !== n.id));
     } catch (err) {
-      alert(err.response?.data?.message || 'ডিলিট করা যায়নি।');
+      alert(err.response?.data?.message || 'Could not delete.');
     }
   };
 
@@ -106,13 +106,13 @@ export default function NoticesPage() {
       <Panel
         title="Notice"
         icon="megaphone"
-        subtitle={isAdmin ? `এক সময় সর্বোচ্চ ${max} টি সক্রিয় নোটিস। নতুন পোস্টের আগে পুরনো একটি ডিলিট করুন।` : 'আপনার জন্য প্রযোজ্য নোটিস'}
+        subtitle={isAdmin ? `Maximum ${max} active notices at a time. Delete an old one before posting a new one.` : 'Notices that apply to you'}
         action={isAdmin && !open && (
           <button
             type="button"
             onClick={startCreate}
             disabled={atLimit}
-            title={atLimit ? 'সীমা পূর্ণ — আগে একটি নোটিস ডিলিট করুন' : ''}
+            title={atLimit ? 'Limit reached — delete a notice first' : ''}
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-600 text-white text-[13px] font-semibold hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed"
           >
             <Icon name="plus" size={14} /> Post Notice
@@ -122,44 +122,44 @@ export default function NoticesPage() {
         {error && (
           <div className="mb-3 px-3 py-2 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-sm flex items-center justify-between gap-3">
             <span>{error}</span>
-            <button type="button" onClick={load} className="font-semibold underline">আবার চেষ্টা করুন</button>
+            <button type="button" onClick={load} className="font-semibold underline">Try again</button>
           </div>
         )}
 
         {isAdmin && open && (
           <form onSubmit={submit} className="mb-5 bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3">
-            <h3 className="font-bold text-slate-800 text-sm">{form.id ? 'নোটিস এডিট' : 'নতুন নোটিস'}</h3>
+            <h3 className="font-bold text-slate-800 text-sm">{form.id ? 'Edit notice' : 'New notice'}</h3>
 
             <div>
               <label className={LABEL}>Title</label>
-              <input className={INPUT} maxLength={150} value={form.title} onChange={e => setForm({ ...form, title: e.target.value })} placeholder="নোটিসের শিরোনাম" />
+              <input className={INPUT} maxLength={150} value={form.title} onChange={e => setForm({ ...form, title: e.target.value })} placeholder="Notice title" />
             </div>
             <div>
               <label className={LABEL}>Content</label>
-              <textarea className={INPUT} rows={5} value={form.content} onChange={e => setForm({ ...form, content: e.target.value })} placeholder="বিস্তারিত লিখুন" />
+              <textarea className={INPUT} rows={5} value={form.content} onChange={e => setForm({ ...form, content: e.target.value })} placeholder="Write details" />
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className={LABEL}>কারা দেখবে</label>
+                <label className={LABEL}>Who can see</label>
                 <select className={INPUT} value={form.audience} onChange={e => setForm({ ...form, audience: e.target.value })}>
-                  <option value="ALL">সবাই</option>
-                  <option value="DEPARTMENT_ADMIN">শুধু ডিপার্টমেন্ট অ্যাডমিন</option>
-                  <option value="TEACHER">শুধু শিক্ষক</option>
-                  <option value="STUDENT">শুধু শিক্ষার্থী</option>
+                  <option value="ALL">Everyone</option>
+                  <option value="DEPARTMENT_ADMIN">Department admins only</option>
+                  <option value="TEACHER">Teachers only</option>
+                  <option value="STUDENT">Students only</option>
                 </select>
               </div>
               <div>
-                <label className={LABEL}>Department (ঐচ্ছিক)</label>
+                <label className={LABEL}>Department (optional)</label>
                 <select className={INPUT} value={form.departmentId} onChange={e => setForm({ ...form, departmentId: e.target.value })}>
-                  <option value="">সব ডিপার্টমেন্ট</option>
+                  <option value="">All departments</option>
                   {departments.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}
                 </select>
               </div>
             </div>
 
             <div>
-              <label className={LABEL}>Image (ঐচ্ছিক, সর্বোচ্চ ৫ MB)</label>
+              <label className={LABEL}>Image (optional, max 5 MB)</label>
               <input
                 type="file"
                 accept="image/jpeg,image/png,image/webp,image/gif"
@@ -167,7 +167,7 @@ export default function NoticesPage() {
                 onChange={e => {
                   const file = e.target.files?.[0];
                   if (!file) return;
-                  if (file.size > 5 * 1024 * 1024) { setFormError('ছবির সাইজ সর্বোচ্চ ৫ MB।'); e.target.value = ''; return; }
+                  if (file.size > 5 * 1024 * 1024) { setFormError('Image size must be 5 MB or less.'); e.target.value = ''; return; }
                   setFormError('');
                   const url = URL.createObjectURL(file);
                   setPreview(url);
@@ -187,7 +187,7 @@ export default function NoticesPage() {
                     className="text-xs font-semibold text-rose-600 hover:underline"
                     onClick={() => { setForm({ ...form, image: null, removeImage: true }); setPreview(null); }}
                   >
-                    ছবি সরান
+                    Remove image
                   </button>
                 </div>
               )}
@@ -197,9 +197,9 @@ export default function NoticesPage() {
 
             <div className="flex gap-2 pt-1">
               <button type="submit" disabled={saving} className="px-4 py-2 rounded-lg bg-blue-600 text-white text-sm font-semibold hover:bg-blue-700 disabled:opacity-60">
-                {saving ? 'সংরক্ষণ হচ্ছে…' : form.id ? 'আপডেট করুন' : 'পোস্ট করুন'}
+                {saving ? 'Saving…' : form.id ? 'Update' : 'Post'}
               </button>
-              <button type="button" onClick={close} className="px-4 py-2 rounded-lg bg-slate-100 text-slate-700 text-sm font-semibold hover:bg-slate-200">বাতিল</button>
+              <button type="button" onClick={close} className="px-4 py-2 rounded-lg bg-slate-100 text-slate-700 text-sm font-semibold hover:bg-slate-200">Cancel</button>
             </div>
           </form>
         )}
@@ -211,13 +211,13 @@ export default function NoticesPage() {
         )}
 
         {notices.length === 0 ? (
-          <div className="bg-slate-50 rounded-xl p-10 text-center text-slate-400 text-sm">কোনো নোটিস নেই।</div>
+          <div className="bg-slate-50 rounded-xl p-10 text-center text-slate-400 text-sm">No notices.</div>
         ) : (
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             {notices.map(n => (
               <article key={n.id} className="bg-white border border-slate-200 rounded-xl overflow-hidden flex flex-col">
                 {n.imageUrl && (
-                  <button type="button" onClick={() => setViewer({ src: n.imageUrl, alt: n.title })} className="block w-full relative" title="ছবি বড় করে দেখুন">
+                  <button type="button" onClick={() => setViewer({ src: n.imageUrl, alt: n.title })} className="block w-full relative" title="View image larger">
                     <img src={n.imageUrl} alt="" className="w-full max-h-64 object-cover cursor-zoom-in" />
                     <span className="absolute bottom-2 right-2 text-[11px] font-semibold bg-slate-900/70 text-white px-2 py-1 rounded-md">🔍 Zoom / Download</span>
                   </button>
@@ -240,7 +240,7 @@ export default function NoticesPage() {
                   </div>
                   <p className="mt-3 text-sm text-slate-600 leading-relaxed whitespace-pre-line break-words">{n.content}</p>
                   <div className="mt-auto pt-3 text-[11px] text-slate-400">
-                    {n.createdBy?.name || 'অজানা'} • {new Date(n.createdAt).toLocaleDateString('bn-BD', { day: 'numeric', month: 'long', year: 'numeric' })}
+                    {n.createdBy?.name || 'Unknown'} • {new Date(n.createdAt).toLocaleDateString('en-US', { day: 'numeric', month: 'long', year: 'numeric' })}
                   </div>
                 </div>
               </article>

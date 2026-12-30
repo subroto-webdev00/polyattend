@@ -101,10 +101,20 @@ async function addOneEntry({ name, roll, email, section, scope, invitedBy }) {
   return { ok: true, entry: toEntry(student) };
 }
 export async function GET(request) {
-  const auth = await requireAuth(request, ['departmentAdmin']);
+  const auth = await requireAuth(request, ['admin', 'departmentAdmin']);
   if (auth.error) return auth.error;
   try {
     const { searchParams } = new URL(request.url);
+    const isAdmin = auth.user.role === 'admin';
+    let scopedDepartmentId = auth.user.departmentId;
+    let scopedShift = auth.user.shift;
+    if (isAdmin) {
+      scopedDepartmentId = searchParams.get('departmentId') || null;
+      scopedShift = searchParams.get('shift') || null;
+      if (!scopedDepartmentId || !scopedShift) {
+        return NextResponse.json({ success: false, message: 'Select a Department and Shift' }, { status: 400 });
+      }
+    }
     const allowedSemesters = allowedList();
     const semesterNum = searchParams.get('semester')!=null ? parseInt(searchParams.get('semester'), 10) : (allowedSemesters.length===1 ? allowedSemesters[0] : null);
     if (semesterNum==null || !Number.isFinite(semesterNum)) return NextResponse.json({ success: false, message: 'Select which Semester to view' }, { status: 400 });
@@ -112,8 +122,8 @@ export async function GET(request) {
     const promotionRoster = searchParams.get('promotionRoster') === 'true';
     const where = {
       role: 'student',
-      departmentId: auth.user.departmentId,
-      shift: auth.user.shift,
+      departmentId: scopedDepartmentId,
+      shift: scopedShift,
       semester: semesterNum,
     };
     if (promotionRoster) {
@@ -134,7 +144,7 @@ export async function GET(request) {
     // (department, shift, semester, roster) so those eight calls collapse into
     // one query and eight database connections instead.
     const { value: students, cached } = await cacheWrap(
-      cacheKey('deptadmin', 'students', auth.user.departmentId || '-', auth.user.shift || '-', semesterNum, promotionRoster ? 'roster' : 'all'),
+      cacheKey('deptadmin', 'students', scopedDepartmentId || '-', scopedShift || '-', semesterNum, promotionRoster ? 'roster' : 'all'),
       20,
       () => prisma.user.findMany({
         where,
@@ -148,10 +158,12 @@ export async function GET(request) {
   } catch (error) { return errorResponse(error); }
 }
 export async function POST(request) {
-  const auth = await requireAuth(request, ['departmentAdmin']);
+  const auth = await requireAuth(request, ['admin', 'departmentAdmin']);
   if (auth.error) return auth.error;
   try {
     const contentType = request.headers.get('content-type') || '';
+    const isAdmin = auth.user.role === 'admin';
+    const { searchParams } = new URL(request.url);
     const allowedSemesters = allowedList();
     const fromQuery = querySemester(request);
     if (contentType.includes('multipart/form-data')) {
@@ -162,7 +174,16 @@ export async function POST(request) {
       if (!file || typeof file.arrayBuffer !== 'function') {
         return NextResponse.json({ success: false, message: 'Choose an Excel or CSV file' }, { status: 400 });
       }
-      const scope = { departmentId: auth.user.departmentId, shift: auth.user.shift, semester };
+      const scopedDepartmentId = isAdmin
+        ? (formData.get('departmentId') || searchParams.get('departmentId') || null)
+        : auth.user.departmentId;
+      const scopedShift = isAdmin
+        ? (formData.get('shift') || searchParams.get('shift') || null)
+        : auth.user.shift;
+      if (isAdmin && (!scopedDepartmentId || !scopedShift)) {
+        return NextResponse.json({ success: false, message: 'Select a Department and Shift' }, { status: 400 });
+      }
+      const scope = { departmentId: scopedDepartmentId, shift: scopedShift, semester };
       const table = await rowsFromUpload(file);
       if (!table.length) {
         return NextResponse.json({ success: false, message: 'The file is empty. Put Name, Roll, Email and Group columns.' }, { status: 400 });
@@ -197,10 +218,19 @@ export async function POST(request) {
         message: `${added.length} added${skipped.length ? `, ${skipped.length} rows skipped` : ''}`,
       });
     }
-    const { name, roll, email, section, semester } = await request.json();
+    const { name, roll, email, section, semester, departmentId: bodyDepartmentId, shift: bodyShift } = await request.json();
     const semesterNum = parseSemester(semester, fromQuery);
     if (!inScope(allowedSemesters, semesterNum)) return NextResponse.json({ success: false, message: 'That Semester is outside your scope' }, { status: 403 });
-    const scope = { departmentId: auth.user.departmentId, shift: auth.user.shift, semester: semesterNum };
+    const scopedDepartmentId = isAdmin
+      ? (bodyDepartmentId || searchParams.get('departmentId') || null)
+      : auth.user.departmentId;
+    const scopedShift = isAdmin
+      ? (bodyShift || searchParams.get('shift') || null)
+      : auth.user.shift;
+    if (isAdmin && (!scopedDepartmentId || !scopedShift)) {
+      return NextResponse.json({ success: false, message: 'Select a Department and Shift' }, { status: 400 });
+    }
+    const scope = { departmentId: scopedDepartmentId, shift: scopedShift, semester: semesterNum };
     const result = await addOneEntry({ name, roll, email, section, scope, invitedBy: auth.user.id });
     if (!result.ok) return NextResponse.json({ success: false, message: result.reason }, { status: 400 });
     await cacheDelPrefix('deptadmin');

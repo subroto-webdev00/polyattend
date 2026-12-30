@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/db';
 import { requireAuth, errorResponse } from '@/lib/auth';
+import { cacheDelPrefix, cacheKey } from '@/lib/cache';
 
 export const dynamic = 'force-dynamic';
 
@@ -19,13 +20,14 @@ const normalizeShift = shift => (shift === '1st' ? 'first' : shift === '2nd' ? '
 // Without both, a Department Admin could pass someone else's teacherId and
 // create a Subject in a Department they have no authority over.
 export async function POST(request) {
-  const auth = await requireAuth(request, ['departmentAdmin']);
+  const auth = await requireAuth(request, ['admin', 'departmentAdmin']);
   if (auth.error) return auth.error;
   try {
     const { teacherId, subjectId, subjectName, subjectCode, semester, section, shift } = await request.json();
+    const isAdmin = auth.user.role === 'admin';
 
-    const departmentId = auth.user.departmentId;
-    if (!departmentId) {
+    let departmentId = auth.user.departmentId;
+    if (!isAdmin && !departmentId) {
       return NextResponse.json({
         success: false,
         message: 'Your account has no Department, so you cannot assign Subjects.',
@@ -58,18 +60,30 @@ export async function POST(request) {
     if (!teacher || teacher.role !== 'teacher') {
       return NextResponse.json({ success: false, message: 'Teacher not found' }, { status: 404 });
     }
-    if (teacher.departmentId !== departmentId) {
-      return NextResponse.json({
-        success: false,
-        message: 'This Teacher belongs to another Department',
-      }, { status: 403 });
-    }
-    // Shift guard: a Department Admin only manages Teachers of their own shift.
-    if (auth.user.shift && teacher.shift && teacher.shift !== auth.user.shift) {
-      return NextResponse.json({
-        success: false,
-        message: 'This Teacher belongs to the other shift',
-      }, { status: 403 });
+    if (isAdmin) {
+      // An Admin can work in every Department: the Teacher's own Department is
+      // the one the Subject belongs to.
+      departmentId = teacher.departmentId;
+      if (!departmentId) {
+        return NextResponse.json({
+          success: false,
+          message: 'This Teacher has no Department. Re-invite them with a Department first.',
+        }, { status: 400 });
+      }
+    } else {
+      if (teacher.departmentId !== departmentId) {
+        return NextResponse.json({
+          success: false,
+          message: 'This Teacher belongs to another Department',
+        }, { status: 403 });
+      }
+      // Shift guard: a Department Admin only manages Teachers of their own shift.
+      if (auth.user.shift && teacher.shift && teacher.shift !== auth.user.shift) {
+        return NextResponse.json({
+          success: false,
+          message: 'This Teacher belongs to the other shift',
+        }, { status: 403 });
+      }
     }
     if (!teacher.isActive) {
       return NextResponse.json({
@@ -82,13 +96,13 @@ export async function POST(request) {
     // get one. Reuse theirs when they already have it; otherwise the Semester
     // Admin picks, because defaulting to Morning would file the Subject into
     // the wrong shift with no way for anyone to notice.
-    const requestedShift = teacher.shift || shift || auth.user.shift;
+    const requestedShift = teacher.shift || shift || (isAdmin ? null : auth.user.shift);
     if (!VALID_SHIFTS.includes(requestedShift)) {
       return NextResponse.json({ success: false, message: 'Select a Shift' }, { status: 400 });
     }
     const normalizedShift = normalizeShift(requestedShift);
     // A Department Admin can only file Subjects into their own shift.
-    if (auth.user.shift && normalizedShift !== auth.user.shift) {
+    if (!isAdmin && auth.user.shift && normalizedShift !== auth.user.shift) {
       return NextResponse.json({
         success: false,
         message: 'You can only assign Subjects in your own shift',
@@ -193,6 +207,7 @@ export async function POST(request) {
       await prisma.user.update({ where: { id: teacher.id }, data: { shift: normalizedShift } });
     }
 
+    await cacheDelPrefix(cacheKey('subjects'));
     return NextResponse.json({
       success: true,
       message: `${normalizedName} (${normalizedCode}) assigned to ${teacher.name || 'the Teacher'}`,

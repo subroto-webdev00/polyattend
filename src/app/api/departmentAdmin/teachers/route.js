@@ -5,18 +5,30 @@ import { requireAuth, errorResponse } from '@/lib/auth';
 export const dynamic = 'force-dynamic';
 
 // GET /api/departmentAdmin/teachers
-// Teacher Management list for a Department Admin.
+// Teacher Management list.
 //
-// There is deliberately NO POST here. Creating a Teacher is a Super Admin
-// action, so this route is read-only apart from /assign-subject.
-//
-// The list is scoped automatically to the caller's own Department AND Shift;
-// there is no filter parameter to set.
+// A Department Admin sees their own Department (and Shift); an Admin must pass
+// `departmentId` (and optionally `shift`) because they can work across every
+// Department from the Admin Panel.
 export async function GET(request) {
-  const auth = await requireAuth(request, ['departmentAdmin']);
+  const auth = await requireAuth(request, ['admin', 'departmentAdmin']);
   if (auth.error) return auth.error;
   try {
-    const departmentId = auth.user.departmentId;
+    const isAdmin = auth.user.role === 'admin';
+    const { searchParams } = new URL(request.url);
+
+    let departmentId = auth.user.departmentId;
+    let shift = auth.user.shift;
+
+    if (isAdmin) {
+      departmentId = searchParams.get('departmentId') || null;
+      shift = searchParams.get('shift') || null;
+      if (!departmentId) {
+        // The Admin panel asks for a Department first; nothing to list before that.
+        return NextResponse.json({ success: true, teachers: [], needsDepartment: true });
+      }
+    }
+
     if (!departmentId) {
       return NextResponse.json({
         success: true,
@@ -26,18 +38,13 @@ export async function GET(request) {
       });
     }
 
-    // A Department Admin heads ONE shift (Morning or Day) of the Department, and
-    // the Super Admin creates Morning and Day Teachers separately, so the list
-    // shows only Teachers of the caller's own shift. A Teacher who has no shift
-    // yet (created before shifts were required) stays visible so they can still
-    // be given a Subject; they adopt the shift of that first Subject.
-    const shift = auth.user.shift;
+    const where = { role: 'teacher', departmentId };
+    // A Teacher who has no shift yet stays visible so they can still be given a
+    // Subject; they adopt the shift of that first Subject.
+    if (shift) where.OR = [{ shift }, { shift: null }];
+
     const teacherRows = await prisma.user.findMany({
-      where: {
-        role: 'teacher',
-        departmentId,
-        ...(shift && { OR: [{ shift }, { shift: null }] }),
-      },
+      where,
       select: {
         id: true, name: true, email: true, role: true, mobile: true,
         departmentId: true, departmentCode: true, shift: true,

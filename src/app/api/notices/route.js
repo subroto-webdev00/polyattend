@@ -3,7 +3,7 @@ import { NextResponse } from 'next/server';
 import { createHash } from 'crypto';
 import prisma from '@/lib/db';
 import { requireAuth, errorResponse } from '@/lib/auth';
-import { cacheDel, cacheKey } from '@/lib/cache';
+import { cacheDelPrefix, cacheKey, cacheWrap } from '@/lib/cache';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -139,7 +139,7 @@ async function uploadToCloudinary(file) {
     console.error('Cloudinary upload error:', result);
 
     throw {
-      userMessage: 'ছবি আপলোড করা যায়নি। আবার চেষ্টা করুন।',
+      userMessage: 'Could not upload the image. Please try again.',
     };
   }
 
@@ -356,13 +356,17 @@ export async function GET(request) {
       ];
     }
 
-    const notices = await prisma.notice.findMany({
-      where,
-      include: noticeInclude,
-      orderBy: {
-        createdAt: 'desc',
-      },
-    });
+    const { value: notices } = await cacheWrap(
+      cacheKey('notices', user.role, user.departmentId || '-'),
+      20,
+      () => prisma.notice.findMany({
+        where,
+        include: noticeInclude,
+        orderBy: {
+          createdAt: 'desc',
+        },
+      })
+    );
 
     return NextResponse.json({
       success: true,
@@ -396,15 +400,15 @@ export async function POST(request) {
     const audience = data.audience || 'ALL';
 
     if (!title || !content) {
-      return err('শিরোনাম এবং বিষয়বস্তু উভয়ই প্রয়োজন।');
+      return err('Title and content are required.');
     }
 
     if (title.length > 150) {
-      return err('শিরোনাম সর্বোচ্চ ১৫০ অক্ষরের হতে পারে।');
+      return err('Title can be at most 150 characters.');
     }
 
     if (!VALID_AUDIENCES.includes(audience)) {
-      return err('অবৈধ অডিয়েন্স।');
+      return err('Invalid audience.');
     }
 
     if (data.departmentId) {
@@ -418,7 +422,7 @@ export async function POST(request) {
       });
 
       if (!dept) {
-        return err('ডিপার্টমেন্ট পাওয়া যায়নি।');
+        return err('Department not found.');
       }
     }
 
@@ -430,7 +434,7 @@ export async function POST(request) {
 
     if (activeCount >= MAX_ACTIVE_NOTICES) {
       return err(
-        `এক সময় সর্বোচ্চ ${MAX_ACTIVE_NOTICES} টি নোটিস পোস্ট করা যাবে। আগে একটি পুরনো নোটিস ডিলিট করুন।`,
+        `You can post at most ${MAX_ACTIVE_NOTICES} notices at a time. Delete an old notice first.`,
         403
       );
     }
@@ -458,7 +462,7 @@ export async function POST(request) {
       include: noticeInclude,
     });
 
-    await cacheDel(cacheKey('notices'));
+    await cacheDelPrefix(cacheKey('notices'));
 
     return NextResponse.json({
       success: true,
@@ -495,7 +499,7 @@ export async function PUT(request) {
     const data = await readBody(request);
 
     if (!data.id) {
-      return err('নোটিস আইডি প্রয়োজন।');
+      return err('Notice ID is required.');
     }
 
     const existing = await prisma.notice.findUnique({
@@ -505,7 +509,7 @@ export async function PUT(request) {
     });
 
     if (!existing) {
-      return err('নোটিস পাওয়া যায়নি।', 404);
+      return err('Notice not found.', 404);
     }
 
     const title = String(data.title || '').trim();
@@ -513,15 +517,15 @@ export async function PUT(request) {
     const audience = data.audience || existing.audience;
 
     if (!title || !content) {
-      return err('শিরোনাম এবং বিষয়বস্তু উভয়ই প্রয়োজন।');
+      return err('Title and content are required.');
     }
 
     if (title.length > 150) {
-      return err('শিরোনাম সর্বোচ্চ ১৫০ অক্ষরের হতে পারে।');
+      return err('Title can be at most 150 characters.');
     }
 
     if (!VALID_AUDIENCES.includes(audience)) {
-      return err('অবৈধ অডিয়েন্স।');
+      return err('Invalid audience.');
     }
 
     if (data.departmentId) {
@@ -535,7 +539,7 @@ export async function PUT(request) {
       });
 
       if (!dept) {
-        return err('ডিপার্টমেন্ট পাওয়া যায়নি।');
+        return err('Department not found.');
       }
     }
 
@@ -570,7 +574,7 @@ export async function PUT(request) {
       await removeImageFile(existing.imageUrl);
     }
 
-    await cacheDel(cacheKey('notices'));
+    await cacheDelPrefix(cacheKey('notices'));
 
     return NextResponse.json({
       success: true,
@@ -605,7 +609,7 @@ export async function DELETE(request) {
     const id = new URL(request.url).searchParams.get('id');
 
     if (!id) {
-      return err('নোটিস আইডি প্রয়োজন।');
+      return err('Notice ID is required.');
     }
 
     const notice = await prisma.notice.findUnique({
@@ -615,7 +619,7 @@ export async function DELETE(request) {
     });
 
     if (!notice) {
-      return err('নোটিস পাওয়া যায়নি।', 404);
+      return err('Notice not found.', 404);
     }
 
     await prisma.notice.delete({
@@ -626,11 +630,11 @@ export async function DELETE(request) {
 
     await removeImageFile(notice.imageUrl);
 
-    await cacheDel(cacheKey('notices'));
+    await cacheDelPrefix(cacheKey('notices'));
 
     return NextResponse.json({
       success: true,
-      message: 'নোটিস ডিলিট করা হয়েছে।',
+      message: 'Notice deleted.',
     });
   } catch (error) {
     console.error('Notice DELETE error:', error);

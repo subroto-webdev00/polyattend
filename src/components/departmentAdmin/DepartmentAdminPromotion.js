@@ -60,10 +60,17 @@ function normalizeRoster(entries, semester) {
 // able to re-check every student before changing its current semester.
 export default function DepartmentAdminPromotion() {
   const { user } = useAuth();
-  const allowedSemesters = (user?.semesters && user.semesters.length
-    ? user.semesters
-    : user?.semester ? [user.semester] : []
-  ).map(Number).filter(semester => SEMESTERS.includes(semester));
+  const isAdmin = user?.role === 'admin';
+  const [departments, setDepartments] = useState([]);
+  const [selectedDept, setSelectedDept] = useState('');
+  const [selectedShift, setSelectedShift] = useState('');
+  const ready = !isAdmin || Boolean(selectedDept && selectedShift);
+  const allowedSemesters = isAdmin
+    ? SEMESTERS
+    : (user?.semesters && user.semesters.length
+      ? user.semesters
+      : user?.semester ? [user.semester] : []
+    ).map(Number).filter(semester => SEMESTERS.includes(semester));
   const allowedKey = allowedSemesters.join(',');
 
   const [mode, setMode] = useState('promote');
@@ -95,8 +102,15 @@ export default function DepartmentAdminPromotion() {
   }, [mode, allowedKey]);
 
   useEffect(() => {
+    if (!isAdmin) return;
+    api.get('/departments/public')
+      .then(r => setDepartments(r.data.departments || []))
+      .catch(() => setDepartments([]));
+  }, [isAdmin]);
+
+  useEffect(() => {
     let cancelled = false;
-    if (fromSemester == null) {
+    if (!ready || fromSemester == null) {
       setStudents([]);
       setLoading(false);
       return () => { cancelled = true; };
@@ -104,7 +118,7 @@ export default function DepartmentAdminPromotion() {
 
     setLoading(true);
     api.get('/departmentAdmin/students', {
-      params: { semester: fromSemester, promotionRoster: 'true' },
+      params: { semester: fromSemester, promotionRoster: 'true', ...(isAdmin && { departmentId: selectedDept, shift: selectedShift }) },
     })
       .then(response => {
         if (!cancelled) {
@@ -122,7 +136,7 @@ export default function DepartmentAdminPromotion() {
       });
 
     return () => { cancelled = true; };
-  }, [fromSemester, mode, refreshKey]);
+  }, [fromSemester, mode, refreshKey, ready, isAdmin, selectedDept, selectedShift]);
 
   const filtered = students.filter(student => {
     const query = search.trim().toLowerCase();
@@ -254,6 +268,7 @@ export default function DepartmentAdminPromotion() {
       const response = await api.post(endpoint, {
         studentIds: Array.from(selected),
         fromSemester: currentSemester,
+        ...(isAdmin && { departmentId: selectedDept, shift: selectedShift }),
       });
       toast.success(response.data.message);
       setSelected(new Set());
@@ -310,6 +325,20 @@ export default function DepartmentAdminPromotion() {
           ))}
         </div>
       </div>
+
+      {isAdmin && (
+        <div className="filter-bar">
+          <select className="form-select" style={{ width: 'auto' }} value={selectedDept} onChange={e => setSelectedDept(e.target.value)}>
+            <option value="">— Select Department —</option>
+            {departments.map(d => <option key={d.id || d._id} value={d.id || d._id}>{d.name} ({d.code})</option>)}
+          </select>
+          <select className="form-select" style={{ width: 'auto' }} value={selectedShift} onChange={e => setSelectedShift(e.target.value)}>
+            <option value="">— Select Shift —</option>
+            <option value="first">Morning</option>
+            <option value="second">Day</option>
+          </select>
+        </div>
+      )}
 
       {currentSemester != null && availableSemesters.length > 1 && (
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 16 }} role="tablist" aria-label="Source semester">
@@ -454,7 +483,7 @@ export default function DepartmentAdminPromotion() {
             <div className="card">
               <div className="empty">
                 <div className="empty-icon"><Icon name="users" size={24} /></div>
-                <p>No active students found</p>
+                <p>{isAdmin && !ready ? 'Select a Department and Shift' : 'No active students found'}</p>
               </div>
             </div>
           ) : visibleBuckets.length === 0 ? (

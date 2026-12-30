@@ -1,0 +1,16 @@
+name: Keep production warm
+
+# Vercel functions and the Neon database sleep after a few minutes without
+# traffic. The first request after that pays ~2 seconds of cold start. A light
+# ping every 5 minutes keeps both awake during the day so Users do not feel it.
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping health endpoint
+        run: curl -fsS --max-time 30 https://polyattend-system2026.vercel.app/api/health > /dev/null

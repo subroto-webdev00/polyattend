@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/db';
-import { requireAuth, hashPassword, errorResponse } from '@/lib/auth';
+import { requireAuth, hashPassword, errorResponse, invalidateAuthCache } from '@/lib/auth';
 import { cacheDel, cacheDelPrefix, cacheKey } from '@/lib/cache';
 export const dynamic = 'force-dynamic';
 
@@ -9,9 +9,11 @@ export const dynamic = 'force-dynamic';
 // Dropping both is cheaper than reasoning about which dashboard notices which
 // edit, and both have short TTLs anyway.
 async function invalidateUserCaches(id) {
+  invalidateAuthCache(id);
   await Promise.all([
     cacheDel(cacheKey('auth', 'me', id)),
     cacheDelPrefix('users'),
+    cacheDelPrefix(cacheKey('subjects')),
   ]);
 }
 // Roles a Department Admin is allowed to act on. `admin` is deliberately absent:

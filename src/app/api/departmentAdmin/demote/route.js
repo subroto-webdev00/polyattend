@@ -1,19 +1,21 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/db';
-import { requireAuth, errorResponse } from '@/lib/auth';
+import { requireAuth, errorResponse, invalidateAuthCache } from '@/lib/auth';
 import { cacheDelPrefix } from '@/lib/cache';
 
 export const dynamic = 'force-dynamic';
+
+const ALL_SEMESTERS = [1, 2, 3, 4, 5, 6, 7, 8];
 
 // Demote selected students one semester at a time. The destination is always
 // derived on the server so a client cannot move a student to Semester 0 or
 // an arbitrary/unauthorised semester.
 export async function POST(request) {
-  const auth = await requireAuth(request, ['departmentAdmin']);
+  const auth = await requireAuth(request, ['admin', 'departmentAdmin']);
   if (auth.error) return auth.error;
 
   try {
-    const { studentIds, fromSemester } = await request.json();
+    const { studentIds, fromSemester, departmentId: bodyDepartmentId, shift: bodyShift } = await request.json();
 
     if (!Array.isArray(studentIds) || !studentIds.length) {
       return NextResponse.json({ success: false, message: 'Select at least one Student' }, { status: 400 });
@@ -33,10 +35,22 @@ export async function POST(request) {
       return NextResponse.json({ success: false, message: 'Select a Semester between 2 and 8 to demote from' }, { status: 400 });
     }
 
-    const allowedSemesters = (auth.user.semesters?.length
+    const isAdmin = auth.user.role === 'admin';
+    let departmentId = auth.user.departmentId;
+    let shift = auth.user.shift;
+    let allowedSemesters = (auth.user.semesters?.length
       ? auth.user.semesters
       : auth.user.semester != null ? [auth.user.semester] : []
     ).map(Number);
+    if (isAdmin) {
+      departmentId = bodyDepartmentId || null;
+      shift = bodyShift || null;
+      allowedSemesters = ALL_SEMESTERS;
+      if (!departmentId || !shift) {
+        return NextResponse.json({ success: false, message: 'Select a Department and Shift' }, { status: 400 });
+      }
+    }
+
     if (!allowedSemesters.includes(sourceSemester)) {
       return NextResponse.json({ success: false, message: 'That Semester is outside your scope' }, { status: 403 });
     }
@@ -44,8 +58,8 @@ export async function POST(request) {
     const eligibleWhere = {
       id: { in: validStudentIds },
       role: 'student',
-      departmentId: auth.user.departmentId,
-      shift: auth.user.shift,
+      departmentId,
+      shift,
       semester: sourceSemester,
       isActive: true,
       // No `registered` filter: the promotion roster lists invited (pending)
@@ -76,11 +90,11 @@ export async function POST(request) {
         const activeSession = await tx.session.findFirst({
           where: {
             status: 'active',
-            departmentId: auth.user.departmentId,
+            departmentId,
             semester: sourceSemester,
             section: { in: sections },
             OR: [
-              { shift: auth.user.shift },
+              { shift },
               { shift: null },
             ],
           },
@@ -124,6 +138,7 @@ export async function POST(request) {
 
     // Demotion moves students between the two cached semester rosters and the
     // semester coverage counters on the Department Admin dashboard.
+    validStudentIds.forEach(invalidateAuthCache);
     await Promise.all([cacheDelPrefix('deptadmin'), cacheDelPrefix('users')]);
 
     return NextResponse.json({

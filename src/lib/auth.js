@@ -49,6 +49,33 @@ export const subjSelect = { id: true, name: true, code: true, semester: true, se
 export const teacherSelect = { id: true, name: true, email: true, mobile: true };
 export const studentSelect = { id: true, name: true, studentId: true, section: true };
 
+// Every API call loads the caller's row. Dashboards fire 6-12 calls at once,
+// so that lookup repeated the same query over and over. Keep the row in local
+// memory for a few seconds — long enough to cover one page load, short enough
+// that a role/active change still lands almost immediately. Write routes call
+// invalidateAuthCache() so the common case is immediate anyway.
+const AUTH_CACHE_TTL = 15_000;
+const authRowCache = (globalThis.__polyattendAuthRowCache ||= new Map());
+
+function authCacheGet(id) {
+  const entry = authRowCache.get(id);
+  if (!entry) return null;
+  if (entry.expiresAt <= Date.now()) {
+    authRowCache.delete(id);
+    return null;
+  }
+  return entry.user;
+}
+
+function authCacheSet(id, user) {
+  if (authRowCache.size > 1000) authRowCache.clear();
+  authRowCache.set(id, { user, expiresAt: Date.now() + AUTH_CACHE_TTL });
+}
+
+export function invalidateAuthCache(id) {
+  if (id) authRowCache.delete(id);
+}
+
 export async function requireAuth(request, roles = null) {
   try {
     const token = request.cookies.get('token')?.value;
@@ -58,15 +85,19 @@ export async function requireAuth(request, roles = null) {
 
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
 
-    const user = await prisma.user.findUnique({
-      where: { id: decoded.id },
-      select: {
-        id: true, name: true, email: true, role: true, shift: true,
-        departmentId: true, departmentCode: true, semesters: true,
-        semester: true, section: true, subjectId: true, studentId: true,
-        mobile: true, createdById: true, isActive: true, isVerified: true, registered: true,
-      },
-    });
+    let user = authCacheGet(decoded.id);
+    if (!user) {
+      user = await prisma.user.findUnique({
+        where: { id: decoded.id },
+        select: {
+          id: true, name: true, email: true, role: true, shift: true,
+          departmentId: true, departmentCode: true, semesters: true,
+          semester: true, section: true, subjectId: true, studentId: true,
+          mobile: true, createdById: true, isActive: true, isVerified: true, registered: true,
+        },
+      });
+      if (user) authCacheSet(decoded.id, user);
+    }
 
     if (!user || !user.isActive) {
       return { error: NextResponse.json({ success: false, message: 'User not found or inactive' }, { status: 401 }) };

@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/db';
 import { requireAuth, errorResponse } from '@/lib/auth';
+import { cacheDelPrefix, cacheKey } from '@/lib/cache';
 
 export const dynamic = 'force-dynamic';
 
@@ -139,6 +140,7 @@ export async function POST(request) {
       await prisma.user.update({ where: { id: teacher.id }, data: { shift: normalizedShift } });
     }
 
+    await cacheDelPrefix(cacheKey('subjects'));
     return NextResponse.json({
       success: true,
       message: `${normalizedName} (${normalizedCode}) assigned to ${teacher.name || 'the Teacher'}`,

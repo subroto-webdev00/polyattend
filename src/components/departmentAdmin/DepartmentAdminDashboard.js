@@ -39,25 +39,20 @@ export default function DepartmentAdminDashboard() {
     if (!user) return;
     // PERFORMANCE: the full teacher and student lists are never downloaded just
     // to read a count — `countOnly` runs a plain database count instead.
-    // Pending Validation is fetched once per granted Semester (the endpoint
-    // keeps each Semester's queue strictly separate) and summed here.
+    // Pending Validation used to be fetched once per Semester (8 calls) just to
+    // show the recent 6 and a total; one summary endpoint does both now.
     Promise.all([
       api.get('/users', { params: { role: 'teacher', countOnly: true } }),
       api.get('/users', { params: { role: 'student', countOnly: true } }),
-      Promise.all(ALL_SEMESTERS.map(sem => api.get('/departmentAdmin/students', { params: { semester: sem } }))),
+      api.get('/departmentAdmin/students/summary').catch(() => ({ data: { recent: [], pending: 0 } })),
       api.get('/subjects').catch(() => ({ data: { subjects: [] } })),
       api.get('/sessions').catch(() => ({ data: { sessions: [] } })),
-    ]).then(([t, st, preResults, subs, sess]) => {
-      const all = preResults.flatMap(r => (r.data.entries || []).map(e => ({
-        ...e, semester: r.data.semester ?? e.semester,
-      })));
-      setValidation(
-        all.slice().sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0)).slice(0, 6),
-      );
+    ]).then(([t, st, summary, subs, sess]) => {
+      setValidation(summary.data.recent || []);
       setStats({
         teachers: t.data.count || 0,
         students: st.data.count || 0,
-        pendingStudents: all.filter(e => !e.used).length,
+        pendingStudents: summary.data.pending || 0,
       });
       setSubjects(subs.data.subjects || []);
       setSessions(sess.data.sessions || []);
@@ -149,7 +144,7 @@ export default function DepartmentAdminDashboard() {
 
         <QuickActions
           actions={[
-            { icon: 'school', label: 'Teacher Management', accent: 'blue', onClick: () => router.push('/departmentAdmin/teachers') },
+            { icon: 'users', label: 'Teacher Management', accent: 'blue', onClick: () => router.push('/departmentAdmin/teachers') },
             { icon: 'check', label: 'Student Validation', accent: 'emerald', onClick: () => router.push('/departmentAdmin/students') },
             { icon: 'chevronRight', label: 'Semester Promotion', accent: 'purple', onClick: () => router.push('/departmentAdmin/promotion') },
             { icon: 'chart', label: 'Reports', accent: 'amber', onClick: () => router.push('/departmentAdmin/reports') },
