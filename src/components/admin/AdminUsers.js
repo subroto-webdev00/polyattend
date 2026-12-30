@@ -456,7 +456,7 @@ export default function AdminUsers({
     }
   };
 
-  const FILTER_LABELS = { all: 'All Users', browse: 'Browse', teacher: 'Teachers', admin: 'Admins', allAdmins: 'All Admins' };
+  const FILTER_LABELS = { all: 'All Users', browse: 'Browse', teacher: 'Teachers', admin: 'Admins', allAdmins: 'Admin' };
 
   // ── Summary cards shown when roleFilter === 'all' ──
   const SummaryView = () => {
