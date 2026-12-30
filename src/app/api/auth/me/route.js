@@ -38,6 +38,7 @@ export async function GET(request) {
     );
 
     if (!safeUser) return NextResponse.json({ success: false, message: 'User not found' }, { status: 404 });
+    if (safeUser.role === 'departmentAdmin') return NextResponse.json({ success: false, message: 'Department Admin section has been removed' }, { status: 403 });
 
     // Any edit to this account invalidates its own cache entry immediately
     // rather than waiting out the TTL.

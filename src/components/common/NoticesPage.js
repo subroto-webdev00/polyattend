@@ -144,7 +144,6 @@ export default function NoticesPage() {
                 <label className={LABEL}>Who can see</label>
                 <select className={INPUT} value={form.audience} onChange={e => setForm({ ...form, audience: e.target.value })}>
                   <option value="ALL">Everyone</option>
-                  <option value="DEPARTMENT_ADMIN">Department admins only</option>
                   <option value="TEACHER">Teachers only</option>
                   <option value="STUDENT">Students only</option>
                 </select>

@@ -14,6 +14,7 @@ export async function POST(request) {
     const normalizedCode = code.trim().toUpperCase();
     const invite = await prisma.adminInvite.findFirst({ where: { email: normalizedEmail, code: normalizedCode, used: false, codeExpire: { gt: new Date() } } });
     if (!invite) return NextResponse.json({ success: false, message: 'Wrong Code, or the Code has expired.' }, { status: 400 });
+    if (invite.role === 'departmentAdmin') return NextResponse.json({ success: false, message: 'Department Admin role has been removed.' }, { status: 400 });
     if (invite.role === 'teacher') {
       if (!mobile?.trim()) return NextResponse.json({ success: false, message: 'Mobile Number is required for Teacher accounts' }, { status: 400 });
       if (!/^01[0-9]{9}$/.test(mobile.trim())) return NextResponse.json({ success: false, message: 'Enter a valid 11-digit mobile number' }, { status: 400 });

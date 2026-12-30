@@ -103,6 +103,13 @@ export async function requireAuth(request, roles = null) {
       return { error: NextResponse.json({ success: false, message: 'User not found or inactive' }, { status: 401 }) };
     }
 
+    // The Department Admin role has been removed. Existing accounts with this
+    // role stay in the database so an Admin can delete them, but they get no
+    // API access even if they still hold a valid cookie.
+    if (user.role === 'departmentAdmin') {
+      return { error: NextResponse.json({ success: false, message: 'Department Admin role is disabled' }, { status: 403 }) };
+    }
+
     if (roles && !roles.includes(user.role)) {
       return { error: NextResponse.json({ success: false, message: `Role '${user.role}' is not authorized` }, { status: 403 }) };
     }

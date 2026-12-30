@@ -13,6 +13,7 @@ export async function POST(request) {
     const user = await prisma.user.findFirst({ where: { email: normalizedEmail, loginOTP: otp, loginOTPExpire: { gt: new Date() } }, include: { department: { select: { id: true, name: true, code: true } } } });
     if (!user) return NextResponse.json({ success: false, message: 'Wrong OTP or the OTP has expired' }, { status: 400 });
     if (!user.isActive) return NextResponse.json({ success: false, message: 'Account is deactivated' }, { status: 403 });
+    if (user.role === 'departmentAdmin') return NextResponse.json({ success: false, message: 'Department Admin login is disabled. Contact Admin.' }, { status: 403 });
     await prisma.user.update({ where: { id: user.id }, data: { loginOTP: null, loginOTPExpire: null } });
     normalizeDepartmentAdmin(user);
     const token = generateToken(user.id);

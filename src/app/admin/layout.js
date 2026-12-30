@@ -7,7 +7,6 @@ const navItems = [
   { label: 'Notice', icon: 'megaphone', path: '/admin/notices' },
   { section: 'Management' },
   { label: 'Users', icon: 'users', path: '/admin/users' },
-  { label: 'Department Admins', icon: 'users', path: '/admin/department-admins' },
   { label: 'Teacher Management', icon: 'users', path: '/admin/teachers' },
   { label: 'Student Management', icon: 'check', path: '/admin/students' },
   { label: 'Semester Promotion', icon: 'chevronRight', path: '/admin/promotion' },

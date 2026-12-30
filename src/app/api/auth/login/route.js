@@ -30,6 +30,9 @@ export async function POST(request) {
     if (!(await comparePassword(password, user.password || '')))
       return NextResponse.json({ success: false, message: 'Invalid email or password' }, { status: 401 });
 
+    if (user.role === 'departmentAdmin')
+      return NextResponse.json({ success: false, message: 'Department Admin login is disabled. Contact Admin.' }, { status: 403 });
+
     if (REQUIRES_2FA.includes(user.role)) {
       const otp = generateOTP();
       await prisma.user.update({ where: { id: user.id }, data: { loginOTP: otp, loginOTPExpire: new Date(Date.now() + 10 * 60 * 1000) } });
