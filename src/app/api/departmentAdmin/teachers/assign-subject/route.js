@@ -38,10 +38,10 @@ export async function POST(request) {
       return NextResponse.json({ success: false, message: 'Select a Teacher' }, { status: 400 });
     }
 
-    const normalizedName = String(subjectName || '').trim();
-    const normalizedCode = String(subjectCode || '').trim().toUpperCase();
-    if (!normalizedName || !normalizedCode) {
-      return NextResponse.json({ success: false, message: 'Enter Subject Name and Subject Code' }, { status: 400 });
+    const normalizedNameInput = String(subjectName || '').trim();
+    let normalizedCode = String(subjectCode || '').trim().toUpperCase();
+    if (!subjectId && !normalizedCode) {
+      return NextResponse.json({ success: false, message: 'Enter Subject Code' }, { status: 400 });
     }
 
     if (!SECTIONS.includes(section)) {
@@ -122,25 +122,40 @@ export async function POST(request) {
     if (subjectId) {
       target = await prisma.subject.findFirst({
         where: { id: subjectId, departmentId },
-        select: { id: true, code: true, teacherId: true },
+        select: { id: true, code: true, teacherId: true, name: true },
       });
       if (!target) {
         return NextResponse.json({ success: false, message: 'Subject not found in your Department' }, { status: 404 });
       }
     }
-    if (!target) {
+    if (!target && normalizedCode) {
       target = await prisma.subject.findFirst({
         where: { code: normalizedCode, departmentId, semester: semesterNum, section, shift: normalizedShift },
-        select: { id: true, code: true, teacherId: true },
+        select: { id: true, code: true, teacherId: true, name: true },
+      });
+    }
+    if (!target && normalizedCode) {
+      target = await prisma.subject.findFirst({
+        where: { code: normalizedCode, departmentId, semester: null },
+        select: { id: true, code: true, teacherId: true, name: true },
+      });
+    }
+    if (!target && normalizedCode) {
+      target = await prisma.subject.findFirst({
+        where: { code: normalizedCode, departmentId },
+        select: { id: true, code: true, teacherId: true, name: true },
       });
     }
     if (!target) {
-      target = await prisma.subject.findFirst({
-        where: { code: normalizedCode, departmentId, semester: null },
-        select: { id: true, code: true, teacherId: true },
-      });
+      return NextResponse.json({
+        success: false,
+        message: `${normalizedCode ? `No Subject found with code ${normalizedCode}` : 'Subject not found'} in this Department. Create it in Subjects first.`,
+      }, { status: 400 });
     }
-    if (target?.teacherId && target.teacherId !== teacher.id) {
+    // Name and Code always come from the Subject the Admin created.
+    normalizedCode = (target.code || normalizedCode || '').trim().toUpperCase();
+    const normalizedName = (target.name || normalizedNameInput || normalizedCode).trim();
+    if (target.teacherId && target.teacherId !== teacher.id) {
       const holder = await prisma.user.findUnique({
         where: { id: target.teacherId },
         select: { name: true },

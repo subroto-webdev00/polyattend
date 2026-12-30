@@ -26,16 +26,15 @@ export async function POST(request) {
   const auth = await requireAuth(request, ['admin']);
   if (auth.error) return auth.error;
   try {
-    const { teacherId, subjectName, subjectCode, semester, section, shift } = await request.json();
+    const { teacherId, subjectCode, semester, section, shift } = await request.json();
 
     if (!teacherId) {
       return NextResponse.json({ success: false, message: 'Select a Teacher' }, { status: 400 });
     }
 
-    const normalizedName = String(subjectName || '').trim();
     const normalizedCode = String(subjectCode || '').trim().toUpperCase();
-    if (!normalizedName || !normalizedCode) {
-      return NextResponse.json({ success: false, message: 'Enter Subject Name and Subject Code' }, { status: 400 });
+    if (!normalizedCode) {
+      return NextResponse.json({ success: false, message: 'Enter Subject Code' }, { status: 400 });
     }
 
     if (!SECTIONS.includes(section)) {
@@ -99,7 +98,22 @@ export async function POST(request) {
         select: { id: true, teacherId: true, name: true },
       });
     }
-    if (existingSubject?.teacherId && existingSubject.teacherId !== teacher.id) {
+    if (!existingSubject) {
+      existingSubject = await prisma.subject.findFirst({
+        where: { code: normalizedCode, departmentId: teacher.departmentId },
+        select: { id: true, teacherId: true, name: true },
+      });
+    }
+    if (!existingSubject) {
+      return NextResponse.json({
+        success: false,
+        message: `No Subject found with code ${normalizedCode} in this Department. Create it in Subjects first.`,
+      }, { status: 400 });
+    }
+    // The name always comes from the Subject the Admin created — the client
+    // only sends the Code.
+    const normalizedName = (existingSubject.name || normalizedCode).trim();
+    if (existingSubject.teacherId && existingSubject.teacherId !== teacher.id) {
       const holder = await prisma.user.findUnique({
         where: { id: existingSubject.teacherId },
         select: { name: true },

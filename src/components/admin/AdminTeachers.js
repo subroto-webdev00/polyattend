@@ -33,6 +33,8 @@ export default function AdminTeachers() {
   const [copiedCode, setCopiedCode] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [assignTarget, setAssignTarget] = useState(null);
+  const [deptSubjects, setDeptSubjects] = useState([]);
+  const [subjectLookupLoading, setSubjectLookupLoading] = useState(false);
 
   // Create-Teacher form. Subject / Semester / Group are deliberately absent —
   // those describe a Subject, not a person, and are collected in the
@@ -45,7 +47,7 @@ export default function AdminTeachers() {
   const [showCreate, setShowCreate] = useState(false);
   const [form, setForm] = useState({ name: '', email: '', departmentId: '', shift: '' });
 
-  const [assignForm, setAssignForm] = useState({ subjectName: '', subjectCode: '', semester: null, section: '', shift: '' });
+  const [assignForm, setAssignForm] = useState({ subjectCode: '', semester: null, section: '', shift: '' });
 
   useEffect(() => {
     api.get('/departments').then(r => setDepartments(r.data.departments || [])).catch(() => {});
@@ -92,13 +94,25 @@ export default function AdminTeachers() {
     setAssignTarget(teacher);
     // A Teacher only picks a shift here if they don't have one yet —
     // otherwise their existing shift is reused and not asked again.
-    setAssignForm({ subjectName: '', subjectCode: '', semester: null, section: '', shift: teacher?.shift || '' });
+    setAssignForm({ subjectCode: '', semester: null, section: '', shift: teacher?.shift || '' });
+    setDeptSubjects([]);
+    const deptId = getRecordId(teacher?.departmentId) || teacher?.departmentId;
+    if (!deptId) return;
+    setSubjectLookupLoading(true);
+    api.get('/subjects', { params: { departmentId: deptId } })
+      .then(r => setDeptSubjects(r.data.subjects || []))
+      .catch(() => setDeptSubjects([]))
+      .finally(() => setSubjectLookupLoading(false));
   };
 
+  const matchedSubject = deptSubjects.find(
+    s => (s.code || '').trim().toUpperCase() === (assignForm.subjectCode || '').trim().toUpperCase()
+  );
+
   const handleAssign = async () => {
-    if (!assignForm.subjectName.trim() || !assignForm.subjectCode.trim()) {
-      return toast.error('Enter Subject Name and Subject Code');
-    }
+    if (!assignForm.subjectCode.trim()) return toast.error('Enter Subject Code');
+    if (subjectLookupLoading) return toast.error('Loading Subjects, please wait');
+    if (!matchedSubject) return toast.error('No Subject found with this Code in this Department. Create it in Subjects first.');
     if (!assignForm.semester) return toast.error('Select a Semester');
     if (!assignForm.section) return toast.error('Select a Group');
     if (!assignTarget?.shift && !assignForm.shift) return toast.error('Select a Shift');
@@ -107,8 +121,8 @@ export default function AdminTeachers() {
     try {
       const res = await api.post('/admin/teachers/assign-subject', {
         teacherId: getRecordId(assignTarget),
-        subjectName: assignForm.subjectName,
-        subjectCode: assignForm.subjectCode,
+        subjectName: matchedSubject.name,
+        subjectCode: matchedSubject.code,
         semester: assignForm.semester,
         section: assignForm.section,
         shift: assignForm.shift || assignTarget?.shift || '',
@@ -438,12 +452,39 @@ export default function AdminTeachers() {
         )}
 
         <div className="form-group">
-          <label className="form-label">Subject Name *</label>
-          <input className="form-input" placeholder="e.g. Data Structure" value={assignForm.subjectName} onChange={setAssign('subjectName')} />
-        </div>
-        <div className="form-group">
           <label className="form-label">Subject Code *</label>
-          <input className="form-input" placeholder="e.g. CST-301" value={assignForm.subjectCode} onChange={setAssign('subjectCode')} />
+          <input
+            className="form-input"
+            placeholder="e.g. CST-301"
+            value={assignForm.subjectCode}
+            onChange={setAssign('subjectCode')}
+            list="assign-subject-codes"
+            autoComplete="off"
+          />
+          <datalist id="assign-subject-codes">
+            {deptSubjects.map(s => <option key={getRecordId(s)} value={s.code}>{s.name}</option>)}
+          </datalist>
+          <span style={{ fontSize: 11.5, color: 'var(--txt3)', marginTop: 4, display: 'block' }}>
+            Subject Name will be filled automatically from this Code.
+          </span>
+          {subjectLookupLoading && (
+            <span style={{ fontSize: 11.5, color: 'var(--txt3)', marginTop: 4, display: 'block' }}>Loading Subjects...</span>
+          )}
+          {!subjectLookupLoading && assignForm.subjectCode.trim() && !matchedSubject && (
+            <span style={{ fontSize: 11.5, color: 'var(--danger)', marginTop: 4, display: 'block' }}>
+              No Subject found with this Code in this Department.
+            </span>
+          )}
+          {matchedSubject && (
+            <div style={{
+              marginTop: 6, fontSize: 12.5, fontWeight: 700,
+              color: 'var(--primary)', background: 'var(--primary-light)',
+              padding: '7px 10px', borderRadius: 8,
+            }}>
+              {matchedSubject.name}
+              {matchedSubject.semester ? ` • Sem ${matchedSubject.semester} • Grp ${matchedSubject.section}` : ''}
+            </div>
+          )}
         </div>
 
         <div className="form-group">
