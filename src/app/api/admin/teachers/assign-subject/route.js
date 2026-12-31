@@ -162,3 +162,55 @@ export async function POST(request) {
     }, { status: 201 });
   } catch (error) { return errorResponse(error); }
 }
+
+// DELETE /api/admin/teachers/assign-subject
+// Unassign a Subject from a Teacher (body: { teacherId, subjectId }).
+// The Subject row stays (it keeps its Semester/Group and attendance history) —
+// only the teacher link is cleared, so it can be assigned again.
+export async function DELETE(request) {
+  const auth = await requireAuth(request, ['admin']);
+  if (auth.error) return auth.error;
+  try {
+    const { teacherId, subjectId } = await request.json();
+
+    if (!teacherId) {
+      return NextResponse.json({ success: false, message: 'Select a Teacher' }, { status: 400 });
+    }
+    if (!subjectId) {
+      return NextResponse.json({ success: false, message: 'Select a Subject' }, { status: 400 });
+    }
+
+    const teacher = await prisma.user.findUnique({
+      where: { id: teacherId },
+      select: { id: true, name: true, role: true, departmentId: true },
+    });
+    if (!teacher || teacher.role !== 'teacher') {
+      return NextResponse.json({ success: false, message: 'Teacher not found' }, { status: 404 });
+    }
+
+    const subject = await prisma.subject.findUnique({
+      where: { id: subjectId },
+      select: { id: true, name: true, code: true, teacherId: true, departmentId: true },
+    });
+    if (!subject || (teacher.departmentId && subject.departmentId !== teacher.departmentId)) {
+      return NextResponse.json({ success: false, message: 'Subject not found in this Department' }, { status: 404 });
+    }
+    if (subject.teacherId !== teacher.id) {
+      return NextResponse.json({
+        success: false,
+        message: 'This Subject is not assigned to this Teacher',
+      }, { status: 400 });
+    }
+
+    await prisma.subject.update({
+      where: { id: subject.id },
+      data: { teacherId: null },
+    });
+
+    await cacheDelPrefix(cacheKey('subjects'));
+    return NextResponse.json({
+      success: true,
+      message: `${subject.name} (${subject.code}) unassigned from ${teacher.name || 'the Teacher'}`,
+    });
+  } catch (error) { return errorResponse(error); }
+}

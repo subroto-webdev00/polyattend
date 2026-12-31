@@ -33,6 +33,8 @@ export default function AdminTeachers() {
   const [copiedCode, setCopiedCode] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [assignTarget, setAssignTarget] = useState(null);
+  const [unassignTarget, setUnassignTarget] = useState(null);
+  const [unassigningId, setUnassigningId] = useState(null);
   const [deptSubjects, setDeptSubjects] = useState([]);
   const [subjectLookupLoading, setSubjectLookupLoading] = useState(false);
 
@@ -134,6 +136,25 @@ export default function AdminTeachers() {
       toast.error(err.response?.data?.message || 'Error');
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleUnassign = async (subject) => {
+    if (!unassignTarget) return;
+    const subjectKey = getRecordId(subject);
+    setUnassigningId(subjectKey);
+    try {
+      const res = await api.delete('/admin/teachers/assign-subject', {
+        data: { teacherId: getRecordId(unassignTarget), subjectId: subjectKey },
+      });
+      toast.success(res.data.message || 'Subject unassigned');
+      const remaining = (unassignTarget.subjects || []).filter(s => getRecordId(s) !== subjectKey);
+      setUnassignTarget(remaining.length ? { ...unassignTarget, subjects: remaining } : null);
+      load();
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Error');
+    } finally {
+      setUnassigningId(null);
     }
   };
 
@@ -291,7 +312,7 @@ export default function AdminTeachers() {
                       title="Copy code"
                       style={{
                         flexShrink: 0, display: 'grid', placeItems: 'center',
-                        width: 30, height: 30, borderRadius: 8, cursor: 'pointer',
+                        width: 32, height: 32, borderRadius: 0, cursor: 'pointer',
                         border: '1px solid var(--border2)', background: 'var(--bg)', color: 'var(--txt2)', fontFamily: 'inherit',
                       }}
                       onMouseEnter={e => { e.currentTarget.style.color = 'var(--primary)'; e.currentTarget.style.borderColor = 'var(--primary)'; }}
@@ -317,12 +338,15 @@ export default function AdminTeachers() {
                     onClick={() => resendInvite(inv)}
                     disabled={resendingId === getRecordId(inv) || cancellingId === getRecordId(inv)}
                     style={{
-                      flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 5,
-                      padding: '7px 8px', borderRadius: 8, fontSize: 11.5, fontWeight: 700,
-                      border: '1px solid var(--border2)', background: 'var(--primary-light)', color: 'var(--primary)',
+                      flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,
+                      padding: '9px 8px', borderRadius: 0, fontSize: 11.5, fontWeight: 700, letterSpacing: '0.01em',
+                      border: '1px solid var(--primary)', background: 'var(--primary)', color: '#fff',
                       cursor: resendingId === getRecordId(inv) ? 'not-allowed' : 'pointer', fontFamily: 'inherit',
                       opacity: resendingId === getRecordId(inv) ? 0.6 : 1,
+                      transition: 'filter 0.15s, box-shadow 0.15s',
                     }}
+                    onMouseEnter={e => { if (resendingId !== getRecordId(inv) && cancellingId !== getRecordId(inv)) { e.currentTarget.style.filter = 'brightness(1.08)'; e.currentTarget.style.boxShadow = '0 3px 10px rgba(0,0,0,0.22)'; } }}
+                    onMouseLeave={e => { e.currentTarget.style.filter = ''; e.currentTarget.style.boxShadow = ''; }}
                   >
                     <Icon name="mail" size={13} /> {resendingId === getRecordId(inv) ? 'Sending...' : 'Resend'}
                   </button>
@@ -330,14 +354,15 @@ export default function AdminTeachers() {
                     onClick={() => cancelInvite(inv)}
                     disabled={cancellingId === getRecordId(inv) || resendingId === getRecordId(inv)}
                     style={{
-                      flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 5,
-                      padding: '7px 8px', borderRadius: 8, fontSize: 11.5, fontWeight: 700,
-                      border: '1px solid var(--border2)', background: 'transparent', color: 'var(--txt2)',
+                      flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,
+                      padding: '9px 8px', borderRadius: 0, fontSize: 11.5, fontWeight: 700, letterSpacing: '0.01em',
+                      border: '1px solid var(--border2)', background: 'var(--bg)', color: 'var(--txt2)',
                       cursor: cancellingId === getRecordId(inv) ? 'not-allowed' : 'pointer', fontFamily: 'inherit',
                       opacity: cancellingId === getRecordId(inv) ? 0.6 : 1,
+                      transition: 'background 0.15s, color 0.15s, border-color 0.15s',
                     }}
-                    onMouseEnter={e => { if (cancellingId !== getRecordId(inv)) { e.currentTarget.style.background = 'rgba(239,68,68,0.12)'; e.currentTarget.style.borderColor = '#ef4444'; e.currentTarget.style.color = '#ef4444'; } }}
-                    onMouseLeave={e => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.borderColor = 'var(--border2)'; e.currentTarget.style.color = 'var(--txt2)'; }}
+                    onMouseEnter={e => { if (cancellingId !== getRecordId(inv) && resendingId !== getRecordId(inv)) { e.currentTarget.style.background = 'var(--danger-light)'; e.currentTarget.style.borderColor = 'rgba(239,68,68,0.35)'; e.currentTarget.style.color = '#dc2626'; } }}
+                    onMouseLeave={e => { e.currentTarget.style.background = 'var(--bg)'; e.currentTarget.style.borderColor = 'var(--border2)'; e.currentTarget.style.color = 'var(--txt2)'; }}
                   >
                     <Icon name="x" size={13} /> {cancellingId === getRecordId(inv) ? 'Cancelling...' : 'Cancel'}
                   </button>
@@ -362,8 +387,10 @@ export default function AdminTeachers() {
             <PersonCard
               key={getRecordId(t)}
               person={t}
+              squareActions
               actions={[
                 { label: 'Assign Subject', icon: 'book', variant: 'primary', onClick: () => openAssign(t) },
+                ...(t.subjects?.length ? [{ label: 'Unassign Subject', variant: 'danger', onClick: () => setUnassignTarget(t) }] : []),
                 { label: t.isActive ? 'Deactivate' : 'Activate', variant: t.isActive ? 'danger' : undefined, onClick: () => toggleActive(t) },
                 { label: 'Delete', variant: 'danger', onClick: () => setDeleteTarget(t) },
               ]}
@@ -373,6 +400,58 @@ export default function AdminTeachers() {
       )}
 
       {/* CREATE TEACHER — no Subject / Semester / Group on this form. */}
+      {/* UNASSIGN SUBJECT — pick which assigned Subject to detach. The Subject
+          itself stays in the Department; only the Teacher link is cleared. */}
+      <Modal open={!!unassignTarget} onClose={() => setUnassignTarget(null)}>
+        <div className="modal-title">Unassign Subject from {unassignTarget?.name}</div>
+
+        <div style={{ fontSize: 12, color: 'var(--txt2)', marginBottom: 12 }}>
+          Choose a Subject to remove from this Teacher. You can assign it to a Teacher again later.
+        </div>
+
+        <div style={{ display: 'grid', gap: 6, marginBottom: 14 }}>
+          {(unassignTarget?.subjects || []).map(s => {
+            const key = getRecordId(s);
+            const busy = unassigningId === key;
+            return (
+              <div
+                key={key}
+                style={{
+                  display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+                  gap: 10, padding: '9px 11px', borderRadius: 0,
+                  background: 'var(--bg3)', border: '1px solid var(--border2)',
+                }}
+              >
+                <div style={{ minWidth: 0 }}>
+                  <div style={{ fontSize: 12.5, fontWeight: 700, color: 'var(--txt)' }}>{s.name}</div>
+                  <div style={{ fontSize: 11, color: 'var(--txt2)', marginTop: 2 }}>
+                    {s.code}{s.semester ? ` • Sem ${s.semester}` : ''}{s.section ? ` • Grp ${s.section}` : ''}
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => handleUnassign(s)}
+                  style={{
+                    flexShrink: 0, display: 'inline-flex', alignItems: 'center', gap: 6,
+                    padding: '7px 12px', borderRadius: 0, cursor: busy ? 'not-allowed' : 'pointer',
+                    fontFamily: 'inherit', fontSize: 11.5, fontWeight: 700,
+                    background: 'var(--danger-light)', color: '#dc2626',
+                    border: '1px solid rgba(239, 68, 68, 0.35)',
+                  }}
+                >
+                  {busy ? <><div className="spinner spinner-sm" /> Unassigning...</> : 'Unassign'}
+                </button>
+              </div>
+            );
+          })}
+        </div>
+
+        <div className="modal-footer">
+          <button className="btn-secondary" onClick={() => setUnassignTarget(null)}>Close</button>
+        </div>
+      </Modal>
+
       <Modal open={showCreate} onClose={() => setShowCreate(false)}>
         <div className="modal-title">Create Teacher</div>
 
