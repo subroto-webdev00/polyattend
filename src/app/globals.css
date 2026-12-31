@@ -260,6 +260,7 @@ body::after {
     #a78bfa 220deg,
     var(--primary-dark) 290deg,
     var(--primary) 360deg);
+  animation: sidebarFrameSpin 7s linear infinite;
   z-index: 0;
 }
 
