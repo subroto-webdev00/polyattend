@@ -193,7 +193,22 @@ function actionStyle(variant, disabled) {
   };
 }
 
-export default function PersonCard({ person, subtitleFields, actions = [], onClick }) {
+// Square action bar: flat, zero-radius buttons laid out in a two-column grid.
+// Used by the Teacher Management cards (squareActions).
+function squareActionStyle(variant, disabled) {
+  if (disabled) {
+    return { background: 'var(--bg3)', color: 'var(--txt3)', border: '1px solid var(--border)' };
+  }
+  if (variant === 'primary') {
+    return { background: 'var(--primary)', color: '#fff', border: '1px solid var(--primary)' };
+  }
+  if (variant === 'danger') {
+    return { background: 'var(--danger-light)', color: '#dc2626', border: '1px solid rgba(239, 68, 68, 0.35)' };
+  }
+  return { background: 'var(--bg)', color: 'var(--txt2)', border: '1px solid var(--border2)' };
+}
+
+export default function PersonCard({ person, subtitleFields, actions = [], onClick, squareActions = false }) {
   const meta = ROLE_META[person.role] || { label: person.role || 'Unknown', tag: 'tag-blue', color: '#94a3b8', text: '#64748b' };
   const fields = subtitleFields || metaForRole(person);
   const [hov, setHov] = React.useState(false);
@@ -276,10 +291,19 @@ export default function PersonCard({ person, subtitleFields, actions = [], onCli
           of its own, which is what made the old three-button card look
           accidental. */}
       {actions.length > 0 && (
-        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', borderTop: '1px solid var(--border)', paddingTop: 10 }}>
+        <div style={squareActions ? {
+          display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 6,
+          borderTop: '1px solid var(--border)', paddingTop: 10,
+        } : {
+          display: 'flex', gap: 6, flexWrap: 'wrap', borderTop: '1px solid var(--border)', paddingTop: 10,
+        }}>
           {actions.map((a, i) => {
             const isPrimary = a.variant === 'primary';
             const hovered = actionHover === i;
+            // The main action takes a full row; a lone last button does too,
+            // so no button ever sits half-width beside an empty cell.
+            const fullRow = squareActions
+              && (i === 0 || (i === actions.length - 1 && (actions.length - 1) % 2 === 1));
             return (
               <button
                 key={i}
@@ -288,7 +312,26 @@ export default function PersonCard({ person, subtitleFields, actions = [], onCli
                 onClick={(e) => { e.stopPropagation(); if (!a.disabled) a.onClick(); }}
                 onMouseEnter={() => setActionHover(i)}
                 onMouseLeave={() => setActionHover(null)}
-                style={{
+                style={squareActions ? {
+                  ...squareActionStyle(a.variant, a.disabled),
+                  gridColumn: fullRow ? '1 / -1' : undefined,
+                  display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6,
+                  borderRadius: 0, padding: '9px 10px',
+                  fontSize: 11.5, fontWeight: 700, fontFamily: 'inherit',
+                  letterSpacing: '0.01em',
+                  transition: 'background 0.15s, color 0.15s, box-shadow 0.15s, filter 0.15s',
+                  opacity: a.disabled ? 0.5 : 1,
+                  cursor: a.disabled ? 'not-allowed' : 'pointer',
+                  whiteSpace: 'nowrap',
+                  overflow: 'hidden',
+                  textOverflow: 'ellipsis',
+                  ...(hovered && !a.disabled ? {
+                    filter: 'brightness(1.08)',
+                    boxShadow: isPrimary
+                      ? '0 4px 14px rgba(37, 99, 235, 0.35)'
+                      : '0 3px 10px rgba(0,0,0,0.22)',
+                  } : {}),
+                } : {
                   ...actionStyle(a.variant, a.disabled),
                   flex: '1 1 0', minWidth: 0,
                   display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 5,

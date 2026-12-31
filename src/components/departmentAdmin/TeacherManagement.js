@@ -238,6 +238,7 @@ export default function TeacherManagement() {
                 <PersonCard
                   key={getRecordId(t)}
                   person={t}
+                  squareActions
                   actions={[
                     { label: 'Assign Subject', icon: 'book', variant: 'primary', onClick: () => openAssign(t) },
                     ...(t.subjects?.length ? [{ label: 'Unassign Subject', variant: 'danger', onClick: () => setUnassignTarget(t) }] : []),

@@ -412,7 +412,7 @@ export default function DepartmentAdminStudents() {
               <button
                 onClick={() => setGroupFilter('all')}
                 style={{
-                  marginTop: 10, padding: '6px 14px', borderRadius: 8, cursor: 'pointer',
+                  marginTop: 10, padding: '7px 14px', borderRadius: 0, cursor: 'pointer',
                   fontFamily: 'inherit', fontSize: 12, fontWeight: 700,
                   border: '1px solid var(--primary)', background: 'var(--primary-light)', color: 'var(--primary)',
                 }}
@@ -510,14 +510,16 @@ export default function DepartmentAdminStudents() {
                         <button
                           onClick={() => en.used ? setDeleteTarget(en) : handleDeletePending(en)}
                           title="Delete"
+                          className="row-delete"
                           style={{
-                            display: 'inline-flex', alignItems: 'center', gap: 4,
-                            border: '1px solid var(--danger-light)', borderRadius: 8, cursor: 'pointer',
-                            padding: '5px 10px', fontSize: 11, fontWeight: 700,
-                            fontFamily: 'inherit', background: 'transparent', color: 'var(--danger)',
+                            display: 'inline-flex', alignItems: 'center', gap: 6,
+                            border: '1px solid rgba(239, 68, 68, 0.35)', borderRadius: 0, cursor: 'pointer',
+                            padding: '7px 12px', fontSize: 11.5, fontWeight: 700,
+                            fontFamily: 'inherit', background: 'var(--danger-light)', color: '#dc2626',
+                            transition: 'background 0.15s, color 0.15s, border-color 0.15s',
                           }}
                         >
-                          <Icon name="trash" size={11} />
+                          <Icon name="trash" size={12} /> Delete
                         </button>
                       </div>
                     ))}
@@ -606,6 +608,8 @@ export default function DepartmentAdminStudents() {
         .btn-anim { transition: transform .15s ease, box-shadow .15s ease; }
         .btn-anim:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(0,0,0,0.12); }
         .btn-anim:active:not(:disabled) { transform: translateY(0); }
+
+        .row-delete:hover { background: #dc2626 !important; color: #fff !important; border-color: #dc2626 !important; }
 
         .student-row { transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease; }
         .student-row:hover { transform: translateY(-1px); box-shadow: 0 4px 14px rgba(0,0,0,0.06); border-color: var(--primary); }

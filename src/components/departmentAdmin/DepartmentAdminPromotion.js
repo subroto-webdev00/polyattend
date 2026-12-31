@@ -499,7 +499,7 @@ export default function DepartmentAdminPromotion() {
                   type="button"
                   onClick={() => setGroupFilter('all')}
                   style={{
-                    marginTop: 10, padding: '6px 14px', borderRadius: 8, cursor: 'pointer',
+                    marginTop: 10, padding: '7px 14px', borderRadius: 0, cursor: 'pointer',
                     fontFamily: 'inherit', fontSize: 12, fontWeight: 700,
                     border: '1px solid var(--primary)', background: 'var(--primary-light)', color: 'var(--primary)',
                   }}
@@ -578,14 +578,16 @@ export default function DepartmentAdminPromotion() {
                           type="button"
                           onClick={() => toggleBucket(bucketIds)}
                           aria-pressed={bucketFullySelected}
+                          className="group-select-btn"
                           style={{
-                            display: 'inline-flex', alignItems: 'center', gap: 5, flexShrink: 0,
-                            padding: '6px 12px', borderRadius: 999, cursor: 'pointer',
+                            display: 'inline-flex', alignItems: 'center', gap: 6, flexShrink: 0,
+                            padding: '7px 12px', borderRadius: 0, cursor: 'pointer',
                             fontFamily: 'inherit', fontSize: 11.5, fontWeight: 800,
+                            letterSpacing: '0.01em',
                             border: `1px solid ${bucketFullySelected ? 'var(--primary)' : 'var(--border2)'}`,
-                            background: bucketFullySelected ? 'var(--primary)' : 'transparent',
+                            background: bucketFullySelected ? 'var(--primary)' : 'var(--bg3)',
                             color: bucketFullySelected ? '#fff' : 'var(--txt2)',
-                            transition: 'all .18s ease',
+                            transition: 'background 0.15s, color 0.15s, border-color 0.15s, filter 0.15s',
                           }}
                         >
                           <Icon name="check" size={12} style={{ color: bucketFullySelected ? '#fff' : 'var(--txt3)' }} />
@@ -714,6 +716,10 @@ export default function DepartmentAdminPromotion() {
           </button>
         </div>
       </Modal>
+
+      <style jsx>{`
+        .group-select-btn:hover { filter: brightness(1.08); box-shadow: 0 3px 10px rgba(0,0,0,0.22); }
+      `}</style>
     </div>
   );
 }
