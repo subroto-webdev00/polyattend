@@ -230,3 +230,81 @@ export async function POST(request) {
     }, { status: 201 });
   } catch (error) { return errorResponse(error); }
 }
+
+// DELETE /api/departmentAdmin/teachers/assign-subject
+// Unassign a Subject from a Teacher (body: { teacherId, subjectId }).
+//
+// The same Department/Shift rules as POST apply: an Admin can work in the
+// Teacher's Department, a Department Admin only in their own Department and
+// Shift. The Subject row stays (it keeps its Semester/Group and attendance
+// history) — only the teacher link is cleared, so it can be assigned again.
+export async function DELETE(request) {
+  const auth = await requireAuth(request, ['admin', 'departmentAdmin']);
+  if (auth.error) return auth.error;
+  try {
+    const { teacherId, subjectId } = await request.json();
+    const isAdmin = auth.user.role === 'admin';
+
+    if (!teacherId) {
+      return NextResponse.json({ success: false, message: 'Select a Teacher' }, { status: 400 });
+    }
+    if (!subjectId) {
+      return NextResponse.json({ success: false, message: 'Select a Subject' }, { status: 400 });
+    }
+
+    const teacher = await prisma.user.findUnique({
+      where: { id: teacherId },
+      select: { id: true, name: true, role: true, departmentId: true, shift: true },
+    });
+    if (!teacher || teacher.role !== 'teacher') {
+      return NextResponse.json({ success: false, message: 'Teacher not found' }, { status: 404 });
+    }
+
+    if (!isAdmin) {
+      if (!auth.user.departmentId) {
+        return NextResponse.json({
+          success: false,
+          message: 'Your account has no Department, so you cannot unassign Subjects.',
+        }, { status: 403 });
+      }
+      if (teacher.departmentId !== auth.user.departmentId) {
+        return NextResponse.json({
+          success: false,
+          message: 'This Teacher belongs to another Department',
+        }, { status: 403 });
+      }
+      // Shift guard: a Department Admin only manages Teachers of their own shift.
+      if (auth.user.shift && teacher.shift && teacher.shift !== auth.user.shift) {
+        return NextResponse.json({
+          success: false,
+          message: 'This Teacher belongs to the other shift',
+        }, { status: 403 });
+      }
+    }
+
+    const subject = await prisma.subject.findUnique({
+      where: { id: subjectId },
+      select: { id: true, name: true, code: true, teacherId: true, departmentId: true },
+    });
+    if (!subject || (teacher.departmentId && subject.departmentId !== teacher.departmentId)) {
+      return NextResponse.json({ success: false, message: 'Subject not found in this Department' }, { status: 404 });
+    }
+    if (subject.teacherId !== teacher.id) {
+      return NextResponse.json({
+        success: false,
+        message: 'This Subject is not assigned to this Teacher',
+      }, { status: 400 });
+    }
+
+    await prisma.subject.update({
+      where: { id: subject.id },
+      data: { teacherId: null },
+    });
+
+    await cacheDelPrefix(cacheKey('subjects'));
+    return NextResponse.json({
+      success: true,
+      message: `${subject.name} (${subject.code}) unassigned from ${teacher.name || 'the Teacher'}`,
+    });
+  } catch (error) { return errorResponse(error); }
+}

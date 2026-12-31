@@ -38,6 +38,8 @@ export default function TeacherManagement() {
   const [search, setSearch] = useState('');
   const [noDepartment, setNoDepartment] = useState(false);
   const [assignTarget, setAssignTarget] = useState(null);
+  const [unassignTarget, setUnassignTarget] = useState(null);
+  const [unassigningId, setUnassigningId] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [assignForm, setAssignForm] = useState({ subjectName: '', subjectCode: '', semester: null, section: '', shift: '' });
   // Subject picker: every Subject in this Department (GET /api/subjects is
@@ -120,6 +122,25 @@ export default function TeacherManagement() {
       toast.error(err.response?.data?.message || 'Error');
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleUnassign = async (subject) => {
+    if (!unassignTarget) return;
+    const subjectKey = getRecordId(subject);
+    setUnassigningId(subjectKey);
+    try {
+      const res = await api.delete('/departmentAdmin/teachers/assign-subject', {
+        data: { teacherId: getRecordId(unassignTarget), subjectId: subjectKey },
+      });
+      toast.success(res.data.message || 'Subject unassigned');
+      const remaining = (unassignTarget.subjects || []).filter(s => getRecordId(s) !== subjectKey);
+      setUnassignTarget(remaining.length ? { ...unassignTarget, subjects: remaining } : null);
+      load();
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Error');
+    } finally {
+      setUnassigningId(null);
     }
   };
 
@@ -219,6 +240,7 @@ export default function TeacherManagement() {
                   person={t}
                   actions={[
                     { label: 'Assign Subject', icon: 'book', variant: 'primary', onClick: () => openAssign(t) },
+                    ...(t.subjects?.length ? [{ label: 'Unassign Subject', variant: 'danger', onClick: () => setUnassignTarget(t) }] : []),
                     { label: t.isActive ? 'Deactivate' : 'Activate', variant: t.isActive ? 'danger' : undefined, onClick: () => toggleActive(t) },
                     { label: 'Delete', variant: 'danger', onClick: () => setDeleteTarget(t) },
                   ]}
@@ -351,6 +373,53 @@ export default function TeacherManagement() {
           <button className="btn-primary" onClick={handleAssign} disabled={saving}>
             {saving ? <><div className="spinner spinner-sm" /> Saving...</> : 'Assign Subject'}
           </button>
+        </div>
+      </Modal>
+
+      {/* UNASSIGN SUBJECT — pick which assigned Subject to detach. The Subject
+          itself stays in the Department; only the Teacher link is cleared. */}
+      <Modal open={!!unassignTarget} onClose={() => setUnassignTarget(null)}>
+        <div className="modal-title">Unassign Subject from {unassignTarget?.name}</div>
+
+        <div style={{ fontSize: 12, color: 'var(--txt2)', marginBottom: 12 }}>
+          Choose a Subject to remove from this Teacher. You can assign it to a Teacher again later.
+        </div>
+
+        <div style={{ display: 'grid', gap: 6, marginBottom: 14 }}>
+          {(unassignTarget?.subjects || []).map(s => {
+            const key = getRecordId(s);
+            const busy = unassigningId === key;
+            return (
+              <div
+                key={key}
+                style={{
+                  display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+                  gap: 10, padding: '9px 11px', borderRadius: 10,
+                  background: 'var(--bg3)', border: '1px solid var(--border2)',
+                }}
+              >
+                <div style={{ minWidth: 0 }}>
+                  <div style={{ fontSize: 12.5, fontWeight: 700, color: 'var(--txt)' }}>{s.name}</div>
+                  <div style={{ fontSize: 11, color: 'var(--txt2)', marginTop: 2 }}>
+                    {s.code}{s.semester ? ` • Sem ${s.semester}` : ''}{s.section ? ` • Grp ${s.section}` : ''}
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  className="btn-danger"
+                  disabled={busy}
+                  onClick={() => handleUnassign(s)}
+                  style={{ flexShrink: 0 }}
+                >
+                  {busy ? <><div className="spinner spinner-sm" /> Unassigning...</> : 'Unassign'}
+                </button>
+              </div>
+            );
+          })}
+        </div>
+
+        <div className="modal-footer">
+          <button className="btn-secondary" onClick={() => setUnassignTarget(null)}>Close</button>
         </div>
       </Modal>
 
