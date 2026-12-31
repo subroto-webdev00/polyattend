@@ -319,7 +319,7 @@ export default function AdminUsers({
   // Multi-filter row next to the search bar. /api/users already accepts all
   // four as query params, so these are pure UI state sent on every load.
   const [departments, setDepartments] = useState([]);
-  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [filtersOpen, setFiltersOpen] = useState(true);
   const [fDepartment, setFDepartment] = useState('');
   const [fShift, setFShift] = useState('');
   const [fSemester, setFSemester] = useState('');
@@ -666,50 +666,7 @@ export default function AdminUsers({
         </div>}
       </div>
 
-      {/* ── Group filter: students by Group A / B ── */}
-      {roleFilter !== 'all' && roleFilter !== 'allAdmins' && (
-        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center', marginBottom: 18 }}>
-          <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--txt3)', marginRight: 2 }}>Group</span>
-          {[
-            { key: '', label: 'All Groups' },
-            { key: 'A', label: 'Group A' },
-            { key: 'B', label: 'Group B' },
-          ].map(g => {
-            const active = fGroup === g.key;
-            return (
-              <button
-                key={g.key || 'all'}
-                type="button"
-                onClick={() => setFGroup(g.key)}
-                aria-pressed={active}
-                style={{
-                  display: 'inline-flex', alignItems: 'center', gap: 6,
-                  padding: '6px 12px', borderRadius: 999, cursor: 'pointer',
-                  fontFamily: 'inherit', fontSize: 12, fontWeight: 700,
-                  border: `1px solid ${active ? 'var(--primary)' : 'var(--border2)'}`,
-                  background: active ? 'var(--primary)' : 'var(--bg)',
-                  color: active ? '#fff' : 'var(--txt2)',
-                  transition: 'all .18s ease',
-                }}
-              >
-                {g.key && (
-                  <span style={{
-                    width: 16, height: 16, borderRadius: 5, display: 'grid', placeItems: 'center',
-                    fontSize: 10, fontWeight: 800,
-                    background: active ? 'rgba(255,255,255,.22)' : 'var(--primary-light)',
-                    color: active ? '#fff' : 'var(--primary)',
-                  }}>
-                    {g.key}
-                  </span>
-                )}
-                {g.label}
-              </button>
-            );
-          })}
-        </div>
-      )}
-
-      {/* ── Multi-filter row: Department / Shift / Semester ── */}
+      {/* ── Multi-filter row: Department / Shift / Semester / Group ── */}
       {roleFilter !== 'all' && (filtersOpen || activeFilterCount > 0) && (
         <div style={{
           background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: 14,
@@ -760,6 +717,22 @@ export default function AdminUsers({
               ))}
             </select>
           </div>
+
+          {roleFilter !== 'allAdmins' && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+              <label style={{ fontSize: 10, fontWeight: 800, color: 'var(--txt3)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Group</label>
+              <select
+                className="form-input"
+                style={{ width: 140, fontSize: 13, borderRadius: 10 }}
+                value={fGroup}
+                onChange={e => setFGroup(e.target.value)}
+              >
+                <option value="">All Groups</option>
+                <option value="A">Group A</option>
+                <option value="B">Group B</option>
+              </select>
+            </div>
+          )}
 
           {activeFilterCount > 0 && (
             <button
