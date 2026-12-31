@@ -55,15 +55,6 @@ export async function GET(request) {
       where.section = auth.user.section;
       if (auth.user.shift) where.shift = auth.user.shift;
     }
-    // Department Admin sees their own Department: Subjects in their own Shift
-    // plus not-yet-placed ones (a Subject starts with no Shift and gains one
-    // when it is assigned to a Teacher). The other shift's Subjects belong to
-    // the other Department Admin.
-    if (auth.user.role === 'departmentAdmin') {
-      where.departmentId = auth.user.departmentId;
-      where.shift = undefined;
-      if (auth.user.shift) where.OR = [{ shift: auth.user.shift }, { shift: null }];
-    }
     const { value: subjects } = await cacheWrap(
       cacheKey('subjects', JSON.stringify(where)),
       20,
@@ -73,7 +64,7 @@ export async function GET(request) {
   } catch (error) { return errorResponse(error); }
 }
 export async function POST(request) {
-  const auth = await requireAuth(request, ['admin', 'departmentAdmin']);
+  const auth = await requireAuth(request, ['admin']);
   if (auth.error) return auth.error;
   try {
     const body = await request.json();
@@ -84,7 +75,7 @@ export async function POST(request) {
     // slot part is present it must use the app's vocabulary.
     const name = (body.name || '').trim();
     const code = (body.code || '').trim().toUpperCase();
-    const VALID_SECTIONS = ['A', 'B', 'C', 'D'];
+    const VALID_SECTIONS = ['A', 'B'];
     const VALID_SHIFTS = ['1st', '2nd', 'first', 'second'];
     const normalizeShift = s => (s === '1st' ? 'first' : s === '2nd' ? 'second' : s);
     const hasValue = v => v !== undefined && v !== null && v !== '';
@@ -123,17 +114,6 @@ export async function POST(request) {
       shift,
       teacherId: body.teacherId || null,
     };
-    // A Department Admin may only ever create Subjects inside their own
-    // Department and Shift — the request body cannot widen that, exactly
-    // like the GET scope below and the assign-subject route.
-    if (auth.user.role === 'departmentAdmin') {
-      if (!auth.user.departmentId) {
-        return NextResponse.json({ success: false, message: 'Your account has no Department' }, { status: 400 });
-      }
-      data.departmentId = auth.user.departmentId;
-      if (shift && auth.user.shift) data.shift = auth.user.shift;
-    }
-
     // Duplicate guard: same Code in the same Department and the same slot
     // (null parts match null parts, so two unplaced Subjects with the same
     // Code collide too). Same Code in a different slot is a different Subject.

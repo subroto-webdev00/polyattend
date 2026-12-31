@@ -12,12 +12,12 @@ import { useAuth } from '@/context/AuthContext';
 // account happens to hold.
 const ALL_SEMESTERS = [1, 2, 3, 4, 5, 6, 7, 8];
 
-// The four teaching Groups of a Section. Mirrors the server's own GROUPS
+// The two teaching Groups of a Section. Mirrors the server's own GROUPS
 // check in /api/departmentAdmin/students, so a Group that can never be stored
 // never appears as a filter here either.
-const GROUPS = ['A', 'B', 'C', 'D'];
+const GROUPS = ['A', 'B'];
 
-// `section` is a Prisma enum (Section = A|B|C|D), so the only value that can
+// `section` is a Prisma enum (Section = A|B), so the only value that can
 // fall outside GROUPS is null — an unassigned student. Normalising still guards
 // against whitespace/casing in anything that ever bypasses the enum.
 const normalizeGroup = section => {
@@ -30,8 +30,6 @@ const normalizeGroup = section => {
 const GROUP_ACCENT = {
   A: { bg: '#dbeafe', fg: '#1d4ed8' },
   B: { bg: '#ede9fe', fg: '#6d28d9' },
-  C: { bg: '#d1fae5', fg: '#047857' },
-  D: { bg: '#fef3c7', fg: '#b45309' },
   unassigned: { bg: '#f1f5f9', fg: '#64748b' },
 };
 
@@ -265,7 +263,7 @@ export default function DepartmentAdminStudents() {
       )}
 
       <div style={{ fontSize: 12, color: 'var(--txt3)', marginBottom: 16, background: 'var(--bg3)', padding: '10px 14px', borderRadius: 10 }}>
-        📄 The Excel/CSV file must have <strong>Name</strong>, <strong>Roll</strong>, <strong>Email</strong> and <strong>Group</strong> — these four columns (as headers in the first row, Group as A/B/C/D). Each Student's email will get a separate 12-digit code.
+        📄 The Excel/CSV file must have <strong>Name</strong>, <strong>Roll</strong>, <strong>Email</strong> and <strong>Group</strong> — these four columns (as headers in the first row, Group as A/B). Each Student's email will get a separate 12-digit code.
       </div>
 
       {/* DEPARTMENT-WIDE ADMIN: Student Validation stays strictly separate
@@ -548,8 +546,8 @@ export default function DepartmentAdminStudents() {
         </div>
         <div className="form-group">
           <label className="form-label">Group *</label>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 8 }}>
-            {['A', 'B', 'C', 'D'].map(g => {
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 8 }}>
+            {GROUPS.map(g => {
               const selected = form.section === g;
               return (
                 <button

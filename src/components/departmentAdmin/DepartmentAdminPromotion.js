@@ -8,12 +8,12 @@ import Modal from '@/components/common/Modal';
 
 const SEMESTERS = [1, 2, 3, 4, 5, 6, 7, 8];
 
-// The four teaching Groups of a Section. Mirrors the server's own GROUPS check
+// The two teaching Groups of a Section. Mirrors the server's own GROUPS check
 // in /api/departmentAdmin/students, so a Group that can never be stored never
 // shows up as a filter here either.
-const GROUPS = ['A', 'B', 'C', 'D'];
+const GROUPS = ['A', 'B'];
 
-// `section` is a Prisma enum (Section = A|B|C|D), so the only value that can
+// `section` is a Prisma enum (Section = A|B), so the only value that can
 // fall outside GROUPS is null — an unassigned student. Normalising still guards
 // against stray whitespace/casing.
 const normalizeGroup = section => {
@@ -26,8 +26,6 @@ const normalizeGroup = section => {
 const GROUP_ACCENT = {
   A: { bg: '#dbeafe', fg: '#1d4ed8' },
   B: { bg: '#ede9fe', fg: '#6d28d9' },
-  C: { bg: '#d1fae5', fg: '#047857' },
-  D: { bg: '#fef3c7', fg: '#b45309' },
   unassigned: { bg: '#f1f5f9', fg: '#64748b' },
 };
 

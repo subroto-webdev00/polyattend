@@ -7,7 +7,7 @@ export const dynamic = 'force-dynamic';
 const ALL_SEMESTERS = [1, 2, 3, 4, 5, 6, 7, 8];
 
 export async function POST(request) {
-  const auth = await requireAuth(request, ['admin', 'departmentAdmin']);
+  const auth = await requireAuth(request, ['admin']);
   if (auth.error) return auth.error;
   try {
     const { studentIds, fromSemester, departmentId: bodyDepartmentId, shift: bodyShift } = await request.json();

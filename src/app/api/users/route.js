@@ -13,7 +13,7 @@ const USER_ROLES = ['admin', 'departmentAdmin', 'teacher', 'student'];
 const COUNT_TTL = 20;
 
 export async function GET(request) {
-  const auth = await requireAuth(request, ['admin', 'departmentAdmin', 'teacher']);
+  const auth = await requireAuth(request, ['admin', 'teacher']);
   if (auth.error) return auth.error;
 
   try {
@@ -56,15 +56,6 @@ export async function GET(request) {
         { email: { contains: search, mode: 'insensitive' } },
         { studentId: { contains: search, mode: 'insensitive' } },
       ];
-    }
-
-    if (auth.user.role === 'departmentAdmin') {
-      // Department-wide: a Department Admin now sees their entire department
-      // + shift, not just the semesters on their own account. The old
-      // `where.semester = { in: auth.user.semesters }` restriction came from
-      // the old role split and no longer applies.
-      where.departmentId = auth.user.departmentId;
-      where.shift = auth.user.shift;
     }
 
     // Dashboard callers only need the matching number, not full user

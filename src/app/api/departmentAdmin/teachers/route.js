@@ -11,7 +11,7 @@ export const dynamic = 'force-dynamic';
 // `departmentId` (and optionally `shift`) because they can work across every
 // Department from the Admin Panel.
 export async function GET(request) {
-  const auth = await requireAuth(request, ['admin', 'departmentAdmin']);
+  const auth = await requireAuth(request, ['admin']);
   if (auth.error) return auth.error;
   try {
     const isAdmin = auth.user.role === 'admin';

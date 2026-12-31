@@ -34,7 +34,7 @@ const fmtTime = new Intl.DateTimeFormat('en-GB', {
 //
 // Read-only. There is no delete here on purpose; see WINDOW_DAYS above.
 export async function GET(request) {
-  const auth = await requireAuth(request, ['admin', 'departmentAdmin', 'teacher']);
+  const auth = await requireAuth(request, ['admin', 'teacher']);
   if (auth.error) return auth.error;
 
   try {
@@ -44,20 +44,6 @@ export async function GET(request) {
 
     if (auth.user.role === 'teacher') {
       where.teacherId = auth.user.id;
-    } else if (auth.user.role === 'departmentAdmin') {
-      if (!auth.user.departmentId) {
-        return NextResponse.json({ success: false, message: 'Your account has no Department' }, { status: 400 });
-      }
-      where.departmentId = auth.user.departmentId;
-      // A Department Admin's Shift scopes them, exactly as everywhere else in
-      // the app. Sessions without a shift stay visible so a class never
-      // silently disappears from their own report.
-      if (auth.user.shift) {
-        where.OR = [
-          { shift: auth.user.shift },
-          { shift: null, subject: { shift: auth.user.shift } },
-        ];
-      }
     }
 
     const sessions = await prisma.session.findMany({

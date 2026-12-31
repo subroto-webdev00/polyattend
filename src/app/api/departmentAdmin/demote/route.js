@@ -11,7 +11,7 @@ const ALL_SEMESTERS = [1, 2, 3, 4, 5, 6, 7, 8];
 // derived on the server so a client cannot move a student to Semester 0 or
 // an arbitrary/unauthorised semester.
 export async function POST(request) {
-  const auth = await requireAuth(request, ['admin', 'departmentAdmin']);
+  const auth = await requireAuth(request, ['admin']);
   if (auth.error) return auth.error;
 
   try {

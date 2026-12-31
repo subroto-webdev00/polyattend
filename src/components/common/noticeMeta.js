@@ -18,6 +18,5 @@ export const AUDIENCE_STYLE = {
 // Where each role's notice page lives.
 export const noticesPath = (role) =>
   role === 'admin' ? '/admin/notices'
-    : role === 'departmentAdmin' ? '/departmentAdmin/notices'
-      : role === 'teacher' ? '/teacher/notices'
-        : '/student/notices';
+    : role === 'teacher' ? '/teacher/notices'
+      : '/student/notices';

@@ -8,7 +8,7 @@ import Modal from '@/components/common/Modal';
 import ConfirmDeleteModal from '@/components/common/ConfirmDeleteModal';
 import { formatDepartment, formatShift } from '@/lib/display';
 
-const GROUPS = ['A', 'B', 'C', 'D'];
+const GROUPS = ['A', 'B'];
 const SEMESTERS = [1, 2, 3, 4, 5, 6, 7, 8];
 const SHIFTS = [
   { value: 'first', label: 'Morning' },

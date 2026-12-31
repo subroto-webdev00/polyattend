@@ -323,6 +323,7 @@ export default function AdminUsers({
   const [fDepartment, setFDepartment] = useState('');
   const [fShift, setFShift] = useState('');
   const [fSemester, setFSemester] = useState('');
+  const [fGroup, setFGroup] = useState('');
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [confirmText, setConfirmText] = useState('');
   const [deleting, setDeleting] = useState(false);
@@ -331,7 +332,7 @@ export default function AdminUsers({
   const [total, setTotal] = useState(0);
   const [roleCounts, setRoleCounts] = useState({});
   const allAdminsCount = (roleCounts.admin || 0) + (roleCounts.departmentAdmin || 0);
-  const activeFilterCount = [fDepartment, fShift, fSemester].filter(Boolean).length;
+  const activeFilterCount = [fDepartment, fShift, fSemester, fGroup].filter(Boolean).length;
   const [countLoading, setCountLoading] = useState(true);
   const PAGE_SIZE = 50;
   const LOAD_MORE_SIZE = 100;
@@ -372,6 +373,7 @@ export default function AdminUsers({
     if (fDepartment) params.departmentId = fDepartment;
     if (fShift) params.shift = fShift;
     if (fSemester) params.semester = fSemester;
+    if (fGroup) params.section = fGroup;
     api.get('/users', { params }).then(r => {
       const nextUsers = r.data.users || [];
       setUsers(prev => {
@@ -399,7 +401,7 @@ export default function AdminUsers({
   useEffect(() => {
     if (roleFilter !== 'all') load(1);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [fDepartment, fShift, fSemester]);
+  }, [fDepartment, fShift, fSemester, fGroup]);
 
   // Department dropdown options (cached server-side; cheap to fetch).
   useEffect(() => {
@@ -664,6 +666,49 @@ export default function AdminUsers({
         </div>}
       </div>
 
+      {/* ── Group filter: students by Group A / B ── */}
+      {roleFilter !== 'all' && roleFilter !== 'allAdmins' && (
+        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center', marginBottom: 18 }}>
+          <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--txt3)', marginRight: 2 }}>Group</span>
+          {[
+            { key: '', label: 'All Groups' },
+            { key: 'A', label: 'Group A' },
+            { key: 'B', label: 'Group B' },
+          ].map(g => {
+            const active = fGroup === g.key;
+            return (
+              <button
+                key={g.key || 'all'}
+                type="button"
+                onClick={() => setFGroup(g.key)}
+                aria-pressed={active}
+                style={{
+                  display: 'inline-flex', alignItems: 'center', gap: 6,
+                  padding: '6px 12px', borderRadius: 999, cursor: 'pointer',
+                  fontFamily: 'inherit', fontSize: 12, fontWeight: 700,
+                  border: `1px solid ${active ? 'var(--primary)' : 'var(--border2)'}`,
+                  background: active ? 'var(--primary)' : 'var(--bg)',
+                  color: active ? '#fff' : 'var(--txt2)',
+                  transition: 'all .18s ease',
+                }}
+              >
+                {g.key && (
+                  <span style={{
+                    width: 16, height: 16, borderRadius: 5, display: 'grid', placeItems: 'center',
+                    fontSize: 10, fontWeight: 800,
+                    background: active ? 'rgba(255,255,255,.22)' : 'var(--primary-light)',
+                    color: active ? '#fff' : 'var(--primary)',
+                  }}>
+                    {g.key}
+                  </span>
+                )}
+                {g.label}
+              </button>
+            );
+          })}
+        </div>
+      )}
+
       {/* ── Multi-filter row: Department / Shift / Semester ── */}
       {roleFilter !== 'all' && (filtersOpen || activeFilterCount > 0) && (
         <div style={{
@@ -721,7 +766,7 @@ export default function AdminUsers({
               type="button"
               className="btn-secondary btn-sm"
               style={{ borderRadius: 10, fontSize: 12 }}
-              onClick={() => { setFDepartment(''); setFShift(''); setFSemester(''); }}
+              onClick={() => { setFDepartment(''); setFShift(''); setFSemester(''); setFGroup(''); }}
             >
               <Icon name="x" size={12} /> Clear filters
             </button>

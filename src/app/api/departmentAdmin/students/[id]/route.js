@@ -3,22 +3,20 @@ import prisma from '@/lib/db';
 import { requireAuth, errorResponse, invalidateAuthCache } from '@/lib/auth';
 export const dynamic = 'force-dynamic';
 export async function PUT(request, { params }) {
-  const auth = await requireAuth(request, ['admin', 'departmentAdmin']);
+  const auth = await requireAuth(request, ['admin']);
   if (auth.error) return auth.error;
   try {
     const { id } = await params;
     const body = await request.json();
     const student = await prisma.user.findUnique({ where: { id } });
     if (!student || student.role !== 'student') return NextResponse.json({ success: false, message: 'Student not found' }, { status: 404 });
-    if (auth.user.role === 'departmentAdmin' && (student.departmentId !== auth.user.departmentId || student.shift !== auth.user.shift || !(auth.user.semesters||[]).map(Number).includes(Number(student.semester))))
-      return NextResponse.json({ success: false, message: 'Outside your scope' }, { status: 403 });
     const updated = await prisma.user.update({ where: { id }, data: { section: body.section, semester: body.semester ? parseInt(body.semester) : undefined, isActive: body.isActive } });
     invalidateAuthCache(id);
     return NextResponse.json({ success: true, student: updated });
   } catch (error) { return errorResponse(error, 400); }
 }
 export async function DELETE(request, { params }) {
-  const auth = await requireAuth(request, ['admin', 'departmentAdmin']);
+  const auth = await requireAuth(request, ['admin']);
   if (auth.error) return auth.error;
   try {
     const { id } = await params;
@@ -36,8 +34,6 @@ export async function DELETE(request, { params }) {
       },
     });
     if (!student || student.role !== 'student') return NextResponse.json({ success: false, message: 'Student not found' }, { status: 404 });
-    if (auth.user.role === 'departmentAdmin' && (student.departmentId !== auth.user.departmentId || student.shift !== auth.user.shift || !(auth.user.semesters||[]).map(Number).includes(Number(student.semester))))
-      return NextResponse.json({ success: false, message: 'Outside your scope' }, { status: 403 });
 
     // A pending invitation is a shadow User (registered=false), not a real
     // student account. Remove it and any incomplete registration/legacy

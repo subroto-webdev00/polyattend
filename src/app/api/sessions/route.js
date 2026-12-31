@@ -81,7 +81,6 @@ export async function GET(request) {
     // Semesters) — the old `semester: { in: ... }` narrowing is gone with
     // the old role split. Without this ordering, `?departmentId=`
     // would let a Department Admin read another department's sessions.
-    if (auth.user.role === 'departmentAdmin') { where.departmentId = auth.user.departmentId; where.shift = auth.user.shift; }
     const sessions = await prisma.session.findMany({ where, include: sessionInclude, orderBy: [{ date: 'desc' }, { createdAt: 'desc' }], take: 100 });
     // Stored `totalStudents` goes stale the moment the roster changes (new
     // invites, promotion, a cancelled invite) — every card and dashboard

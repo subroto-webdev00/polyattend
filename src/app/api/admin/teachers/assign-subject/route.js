@@ -5,7 +5,7 @@ import { cacheDelPrefix, cacheKey } from '@/lib/cache';
 
 export const dynamic = 'force-dynamic';
 
-const SECTIONS = ['A', 'B', 'C', 'D'];
+const SECTIONS = ['A', 'B'];
 const VALID_SHIFTS = ['1st', '2nd', 'first', 'second'];
 
 const normalizeShift = shift => (shift === '1st' ? 'first' : shift === '2nd' ? 'second' : shift);

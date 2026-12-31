@@ -7,7 +7,7 @@ import { inviteCodeEmail } from '@/lib/notify';
 import { cacheWrap, cacheDelPrefix, cacheKey } from '@/lib/cache';
 import ExcelJS from 'exceljs';
 export const dynamic = 'force-dynamic';
-const GROUPS = ['A','B','C','D'];
+const GROUPS = ['A','B'];
 function toEntry(u) { return { _id: u.id, id: u.id, name: u.name || '', roll: u.studentId, studentId: u.studentId, email: u.email, mobile: u.mobile, section: u.section, semester: u.semester, used: u.registered !== false, usedByUserId: u.registered !== false ? { name: u.name } : null, createdAt: u.createdAt }; }
 // A Department Admin is department-wide, so every Semester a diploma programme
 // runs (1-8) is in scope for them. The old narrow list came from the
@@ -86,7 +86,7 @@ async function addOneEntry({ name, roll, email, section, scope, invitedBy }) {
   const nn=String(name||'').trim(), nr=String(roll||'').trim(), ne=String(email||'').toLowerCase().trim(), ns=String(section||'').trim().toUpperCase();
   if (!nn||!nr||!ne||!ns) return { ok: false, reason: 'Name, Roll, Email and Group are required' };
   if (!/^\S+@\S+\.\S+$/.test(ne)) return { ok: false, reason: 'Not a valid Email' };
-  if (!GROUPS.includes(ns)) return { ok: false, reason: 'Group must be A, B, C or D' };
+  if (!GROUPS.includes(ns)) return { ok: false, reason: 'Group must be A or B' };
   const byRoll = await prisma.user.findFirst({ where: { studentId: nr } });
   if (byRoll) return { ok: false, reason: byRoll.registered===false ? 'This Roll is already pre-approved' : 'This Roll is already registered' };
   const byEmail = await prisma.user.findFirst({ where: { email: ne } });
@@ -101,7 +101,7 @@ async function addOneEntry({ name, roll, email, section, scope, invitedBy }) {
   return { ok: true, entry: toEntry(student) };
 }
 export async function GET(request) {
-  const auth = await requireAuth(request, ['admin', 'departmentAdmin']);
+  const auth = await requireAuth(request, ['admin']);
   if (auth.error) return auth.error;
   try {
     const { searchParams } = new URL(request.url);
@@ -158,7 +158,7 @@ export async function GET(request) {
   } catch (error) { return errorResponse(error); }
 }
 export async function POST(request) {
-  const auth = await requireAuth(request, ['admin', 'departmentAdmin']);
+  const auth = await requireAuth(request, ['admin']);
   if (auth.error) return auth.error;
   try {
     const contentType = request.headers.get('content-type') || '';

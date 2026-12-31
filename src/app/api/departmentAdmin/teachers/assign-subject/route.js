@@ -5,7 +5,7 @@ import { cacheDelPrefix, cacheKey } from '@/lib/cache';
 
 export const dynamic = 'force-dynamic';
 
-const SECTIONS = ['A', 'B', 'C', 'D'];
+const SECTIONS = ['A', 'B'];
 const VALID_SHIFTS = ['1st', '2nd', 'first', 'second'];
 
 const normalizeShift = shift => (shift === '1st' ? 'first' : shift === '2nd' ? 'second' : shift);
@@ -20,7 +20,7 @@ const normalizeShift = shift => (shift === '1st' ? 'first' : shift === '2nd' ? '
 // Without both, a Department Admin could pass someone else's teacherId and
 // create a Subject in a Department they have no authority over.
 export async function POST(request) {
-  const auth = await requireAuth(request, ['admin', 'departmentAdmin']);
+  const auth = await requireAuth(request, ['admin']);
   if (auth.error) return auth.error;
   try {
     const { teacherId, subjectId, subjectName, subjectCode, semester, section, shift } = await request.json();
@@ -239,7 +239,7 @@ export async function POST(request) {
 // Shift. The Subject row stays (it keeps its Semester/Group and attendance
 // history) — only the teacher link is cleared, so it can be assigned again.
 export async function DELETE(request) {
-  const auth = await requireAuth(request, ['admin', 'departmentAdmin']);
+  const auth = await requireAuth(request, ['admin']);
   if (auth.error) return auth.error;
   try {
     const { teacherId, subjectId } = await request.json();
