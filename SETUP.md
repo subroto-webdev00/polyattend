@@ -46,25 +46,16 @@ config-এর সাথে সংঘর্ষে যায় — build-এর �
 `next dev --webpack` করে দেওয়া হয়েছে, আর সত্যিই `npm run dev` চালিয়ে server ঠিকভাবে
 start হতে দেখেছি (verified, শুধু build না)।
 
-## ⚠️ জরুরি নিরাপত্তা সতর্কতা — তোমার `README.md` নিয়ে
+## ⚠️ নিরাপত্তা সতর্কতা — `.env` ও `README.md` নিয়ে
 
-তোমার uploaded `README.md`-এ এই লেখা আছে:
-```
-POLY2024TEACHER@SECRET
-```
+আগে `README.md`-তে `TEACHER_SECRET_KEY`-এর আসল মান লেখা ছিল। এখন সেটা এখান থেকেও
+সরানো হয়েছে। কোনো secret কখনো README, SETUP বা source code-এ রাখবে না।
 
-এটা তোমার `.env.local`-এর `TEACHER_SECRET_KEY`-এর মতোই মনে হচ্ছে — মানে এটা একটা
-real secret (teacher registration-এ ব্যবহৃত), যেটা plaintext-এ `README.md`-তে বসানো
-আছে। যদি এই repo কখনো GitHub-এ push করা হয় (public হোক বা private, private
-repo-ও leak হতে পারে collaborator বাড়লে), **এই secret সবার কাছে দেখা যাবে।**
+**কী করতে হবে:**
 
-আমি `.gitignore`-এ `README.md` যোগ করে দিয়েছি যাতে এটা আর commit না হয় — কিন্তু
-এটা শুধু ভবিষ্যতের জন্য protection। **তোমাকে যা করতে হবে:**
-
-1. যদি এই repo আগে থেকেই কোনো git history-তে push করা থাকে (এমনকি private repo-তেও),
-   ধরে নাও `POLY2024TEACHER@SECRET` leak হয়ে গেছে — **এই secret বদলে ফেলো।**
-2. `.env.local`-এ নতুন `TEACHER_SECRET_KEY` বসাও।
-3. `README.md`-এর ভেতরের actual secret সরিয়ে ফেলো (শুধু `.env.local`-এ রাখো, README-তে না)।
+1. Public repo-তে পুরনো secret একবার leak হয়ে গেছে ধরে নাও — সেটা আর ব্যবহার করবে না।
+2. নতুন secret শুধু `.env.local` (লোকাল) আর Vercel-এর Environment Variables-এ রাখো।
+3. Secret বদলানোর পর Vercel-এ Redeploy করো।
 
 ## Setup করার ধাপ (আগের মতোই)
 
